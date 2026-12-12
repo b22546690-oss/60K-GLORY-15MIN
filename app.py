@@ -1,18 +1,3 @@
-এই নাও **২য় ফাইল (`app.py`)**-এর সম্পূর্ণ আপডেটেড কোড।
-
-**এতে যা যা আপডেট/ফিক্স করা হয়েছে:**
-- **Persistent High-Speed Engine Tuning (`settings.json`):** সার্ভার স্টার্ট হওয়ার সাথে সাথে `br_engine`-এ `MAX_CONCURRENT_MATCHES = 0` (আনলিমিটেড প্যারালাল ম্যাচ), `MATCH_IDLE_TIMEOUT = 15.0s` ও `MATCH_SEARCH_TIMEOUT = 28.0s` অটো অ্যাপ্লাই ও সেভ হবে — যাতে ম্যাচ সাইকেল অনেক ফাস্ট হয় এবং রিস্টার্টে রিসেট না হয়।
-- **Squad Glory & Health Watchdog (`_squad_watchdog_loop`):**
-  1. কোনো বট গিল্ডে ঢুকতে মিস করলে (`clan_joined=False` বা `GetClanMembers`-এ না থাকলে) অটো-রিজয়েন রিকোয়েস্ট পাঠাবে — যাতে ৪ বট একসাথে গিল্ড বোনাস গ্লোরি পায়।
-  2. কোনো বট ওয়ার্কার ক্র্যাশ করলে বা `OFFLINE`/`CONNECTING`-এ আটকে থাকলে অটো-রিস্টার্ট করবে (পজ বা ব্যান না থাকলে)।
-  3. ব্যাকগ্রাউন্ডে নিয়মিত লাইভ গ্লোরি সিঙ্ক করবে।
-- **Token Grant & `accounts.json` Path Fix:** `process_account_uid_pass`-এ `data/accounts.json` চেক ও `/api/v2/oauth/guest/token:grant` + লিগ্যাসি ফলব্যাক যোগ করা হয়েছে।
-
----
-
-### ফাইল ২/৩: `app.py` (সম্পূর্ণ আপডেটেড কোড)
-
-```python
 # -*- coding: utf-8 -*-
 # ==============================================================================
 #  DEV ABIR BR RANK GLORY — Master Web System & Core Automation
