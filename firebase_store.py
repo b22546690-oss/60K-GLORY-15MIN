@@ -82,6 +82,8 @@ def load_json(key, local_path, default):
         # One-time migration: never replace a non-empty Firebase node.
         ref.set(local_value)
         return local_value
+    # Initialize an empty node only when Firebase has no value and no local file exists.
+    ref.set(default)
     return default
 
 
