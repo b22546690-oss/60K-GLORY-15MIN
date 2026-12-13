@@ -206,6 +206,44 @@ button.adm-sm.danger{background:rgba(248,113,113,.1);border-color:rgba(248,113,1
 /* Emblem Fix & Size Lock */
 img[src*="logo.png"], img[src*="guild-emblem"]{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center center!important;padding:0!important;margin:0!important;transform:none!important;background:#0c0d0a!important}
 .tb-ic,.lg-ic{flex:0 0 auto!important;aspect-ratio:1/1!important;box-sizing:border-box!important;overflow:hidden!important}
+
+/* BAYZID 777 admin panel mobile layout */
+@media(max-width:760px){
+  .shell{display:block;width:100%;padding:12px 10px calc(28px + env(safe-area-inset-bottom))}
+  .topbar{position:relative;top:auto;padding:11px 12px}
+  .tb-left{min-width:0;flex:1 1 100%}
+  .tb-actions{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tb-actions .btn{justify-content:center;min-width:0;padding:9px 7px}
+  .admin-intro{align-items:flex-start;flex-direction:column;gap:10px;margin:15px 2px}
+  .admin-tools{width:100%}.admin-search{width:100%;max-width:none}
+  .admin-nav{position:sticky;top:0;z-index:120;display:flex;flex-direction:row;overflow-x:auto;white-space:nowrap;margin:0 0 12px;padding:6px;scrollbar-width:thin}
+  .admin-nav a{flex:0 0 auto;min-height:40px;padding:8px 10px}
+  .stat-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .stat-box{min-height:82px;padding:12px}
+  .grid{grid-template-columns:minmax(0,1fr);gap:10px}
+  .card{min-width:0}
+  .card-head,.card-body{padding-left:12px;padding-right:12px}
+  .eng-grid{grid-template-columns:minmax(0,1fr)!important}
+  .adm-bulk-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .adm-bulk-bar>*{min-width:0;justify-content:center}
+  .scroll{max-height:360px;padding:10px}
+  .row{align-items:flex-start}
+  .adm-acts{width:100%}
+  .adm-acts .adm-sm{flex:1 1 auto;justify-content:center}
+  #login-screen{padding:12px}
+  .login-card{padding:24px 18px}
+  .toast-wrap{left:10px;right:10px;top:10px}
+  .toast{min-width:0}
+}
+@media(max-width:380px){
+  .stat-strip{grid-template-columns:minmax(0,1fr)}
+  .tb-name{font-size:12px}
+  .admin-nav a{font-size:10px;padding:7px 8px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
+}
+
 </style>
 </head>
 <body>
