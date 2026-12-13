@@ -245,39 +245,49 @@ img[src*="logo.png"], img[src*="guild-emblem"]{display:block!important;width:100
 }
 
 
-/* BAYZID 777 ADMIN LIGHT COLOR REFRESH */
-:root{--bg:#f5f7fb;--card:#fff;--line:#e2e8f0;--line2:#cbd5e1;--gold:#d99a00;--gold2:#facc15;--violet:#7c3aed;--pink:#db2777;--green:#16a34a;--red:#dc2626;--text:#172033;--dim:#64748b;--muted:#94a3b8}
-html,body{background:linear-gradient(135deg,#fff 0%,#f1f5f9 60%,#eff6ff 100%)!important;color:#172033!important}
-body::before{background-image:linear-gradient(#e2e8f0 1px,transparent 1px),linear-gradient(90deg,#e2e8f0 1px,transparent 1px)!important;opacity:.35}
-.topbar,.stat-box,.card,.login-card,.admin-nav{background:#fff!important;border:1px solid #e2e8f0!important;box-shadow:0 8px 24px rgba(15,23,42,.06)!important;color:#172033!important}
-.tb-name,.intro-title,.card-title,.lg-title{color:#172033!important}
-.tb-sub,.intro-copy,.stat-box .lbl,.field label,.user-meta,.login-note{color:#64748b!important}
-.intro-kicker{color:#b77900!important}
-.lg-field input,.admin-search,.field input,.field textarea{background:#fff!important;color:#172033!important;border:1px solid #cbd5e1!important}
-.lg-field input:focus,.admin-search:focus,.field input:focus,.field textarea:focus{border-color:#2563eb!important;box-shadow:0 0 0 3px rgba(37,99,235,.1)!important}
-.lg-field i{color:#64748b!important}
-.login-note i{color:#d97706!important}
-button,input[type="button"],input[type="submit"],a.btn{background:#fff!important;color:#334155!important;border:1px solid #cbd5e1!important;box-shadow:0 3px 10px rgba(15,23,42,.05)!important}
-.lg-btn,.btn-gold,button.adm-chip-btn.active{background:linear-gradient(135deg,#facc15,#eab308)!important;color:#422006!important;border-color:#eab308!important}
+
+/* === BAYZID GLORY ADMIN / CONTRAST-SAFE LIGHT UI === */
+:root{--bg:#f3f6fb;--card:#fff;--line:#dce4ef;--line2:#c7d2e2;--gold:#a66b00;--gold2:#facc15;--violet:#6d28d9;--pink:#be185d;--green:#15803d;--red:#dc2626;--text:#172033;--dim:#52627a;--muted:#718096}
+html,body{background:#f3f6fb!important;color:#172033!important}
+html,body{background-image:radial-gradient(ellipse at 8% 0%,rgba(250,204,21,.13),transparent 32%),radial-gradient(ellipse at 94% 8%,rgba(37,99,235,.09),transparent 30%),linear-gradient(145deg,#fff,#f3f6fb 60%,#edf3fb)!important}
+body::before{background-image:linear-gradient(#dce4ef 1px,transparent 1px),linear-gradient(90deg,#dce4ef 1px,transparent 1px)!important;opacity:.35}
+.topbar,.stat-box,.card,.login-card,.admin-nav{background:#fff!important;border:1px solid #dce4ef!important;box-shadow:0 9px 26px rgba(24,45,75,.07)!important;color:#172033!important;backdrop-filter:none!important}
+.tb-name,.intro-title,.card-title,.lg-title{color:#172033!important}.tb-sub,.intro-copy,.stat-box .lbl,.field label,.user-meta,.login-note,.lg-sub{color:#52627a!important}
+.intro-kicker{color:#a66b00!important}
+.lg-ic,.tb-ic{background:#eff4fb!important;border-color:#dce4ef!important;color:#315078!important;box-shadow:none!important}
+#login-screen{background:rgba(236,242,250,.96)!important}
+.login-card:before{background:linear-gradient(90deg,transparent,#facc15,#2563eb,#16a34a,transparent)!important}
+.lg-field input,.admin-search,.field input,.field textarea{background:#fff!important;color:#172033!important;border:1px solid #c7d2e2!important}
+.lg-field input::placeholder,.admin-search::placeholder,.field input::placeholder{color:#8795a8!important}
+.lg-field input:focus,.admin-search:focus,.field input:focus,.field textarea:focus{border-color:#2563eb!important;box-shadow:0 0 0 3px rgba(37,99,235,.12)!important}
+.lg-field i{color:#64748b!important}.password-toggle{color:#475569!important}
+button,input[type="button"],input[type="submit"],a.btn{background:#fff;color:#334155;border:1px solid #c7d2e2;box-shadow:0 3px 10px rgba(15,23,42,.05);text-decoration:none}
+button:hover:not(:disabled),a.btn:hover{border-color:#93c5fd;transform:translateY(-1px)}
+.lg-btn,.btn-gold,button.adm-chip-btn.active{background:linear-gradient(135deg,#facc15,#eab308)!important;color:#422006!important;border-color:#eab308!important;box-shadow:0 7px 16px rgba(202,138,4,.18)!important}
 .btn-emerald,button.adm-chip-btn.emerald{background:#16a34a!important;color:#fff!important;border-color:#15803d!important}
 .btn-danger,button.adm-chip-btn.danger{background:#fee2e2!important;color:#b91c1c!important;border-color:#fecaca!important}
 .btn-violet{background:#ede9fe!important;color:#6d28d9!important;border-color:#ddd6fe!important}
-.admin-nav a{color:#475569!important}
-.admin-nav a i{background:#eff6ff!important;color:#2563eb!important}
-.admin-nav a:hover,.admin-nav a.active{background:#dbeafe!important;color:#1d4ed8!important;box-shadow:inset 2px 0 #2563eb!important}
-.stat-box .val{background:linear-gradient(100deg,#1e293b,#2563eb 75%,#0891b2)!important;-webkit-background-clip:text!important;background-clip:text!important}
-.card-head{border-color:#e2e8f0!important}
-.card-ic{background:#eff6ff!important;color:#2563eb!important}
-.info{background:#eff6ff!important;border-color:#bfdbfe!important;color:#1e40af!important}
-.info i{color:#2563eb!important}
-.row{background:#f8fafc!important;border-color:#e2e8f0!important;box-shadow:none!important}
+.admin-nav a{color:#475569!important}.admin-nav a i{background:#eff6ff!important;color:#2563eb!important}
+.admin-nav a:hover,.admin-nav a.active{background:#dbeafe!important;color:#1d4ed8!important;box-shadow:inset 0 -3px #2563eb!important}
+.stat-box .val{background:linear-gradient(100deg,#172033,#2563eb 75%,#0891b2)!important;-webkit-background-clip:text!important;background-clip:text!important}
+.card-head{border-color:#e5ebf3!important}.card-ic{background:#eff6ff!important;color:#2563eb!important}
+.info{background:#eff6ff!important;border-color:#bfdbfe!important;color:#1e40af!important}.info i{color:#2563eb!important}
+.row{background:#f8fafd!important;border-color:#dce4ef!important;box-shadow:none!important;color:#172033!important}
 .row:hover{background:#eff6ff!important;border-color:#bfdbfe!important}
-.row-code,.user-name{color:#172033!important}
-.row-meta,.user-meta{color:#64748b!important}
+.row-code,.user-name{color:#172033!important}.row-meta,.user-meta{color:#52627a!important}
 .copy{background:#dbeafe!important;color:#1d4ed8!important;border-color:#bfdbfe!important}
+.adm-sm{background:#eff6ff!important;color:#1d4ed8!important;border-color:#bfdbfe!important}
+.adm-sm.gold{background:#fef3c7!important;color:#92400e!important;border-color:#fde68a!important}
+.adm-sm.danger{background:#fee2e2!important;color:#b91c1c!important;border-color:#fecaca!important}
+button.adm-chip-btn{background:#f8fafc!important;color:#334155!important;border-color:#dce4ef!important}
+button.adm-chip-btn.gold{background:#fef3c7!important;color:#92400e!important;border-color:#fde68a!important}
+button.adm-chip-btn.emerald{background:#dcfce7!important;color:#166534!important;border-color:#bbf7d0!important}
+button.adm-chip-btn.danger{background:#fee2e2!important;color:#b91c1c!important;border-color:#fecaca!important}
+.preset-chip{background:#f8fafc!important;color:#334155!important;border-color:#dce4ef!important}
 .scroll::-webkit-scrollbar-thumb{background:#cbd5e1!important}
-.msg.ok{background:#dcfce7!important;color:#166534!important}
-.msg.err{background:#fee2e2!important;color:#b91c1c!important}
+.msg.ok{background:#dcfce7!important;color:#166534!important}.msg.err{background:#fee2e2!important;color:#b91c1c!important}
+.empty{color:#64748b!important}
+@media(max-width:640px){.shell{padding:14px 12px 48px!important}.topbar{top:5px!important}.admin-nav{top:70px!important}.login-card{padding:25px 20px!important}}
 
 </style>
 </head>
