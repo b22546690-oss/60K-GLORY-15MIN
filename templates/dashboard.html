@@ -499,34 +499,39 @@ img[src*="logo.png"], img[src*="guild-emblem"]{display:block!important;width:100
 }
 
 
-/* BAYZID 777 LIGHT COLOR REFRESH */
-:root{--bg:#f5f7fb;--card:#ffffff;--line:#e5eaf2;--line2:#d5deea;--text:#172033;--dim:#64748b;--muted:#94a3b8;--gold:#eab308;--gold2:#facc15;--green:#16a34a;--green2:#15803d;--red:#dc2626;--cyan:#0891b2;--blue:#2563eb;--violet:#7c3aed}
-body{background:linear-gradient(135deg,#fff 0%,#f1f5f9 55%,#eff6ff 100%)!important;color:#172033!important}
-.topbar{background:rgba(255,255,255,.94)!important;border-bottom:1px solid #e2e8f0!important;box-shadow:0 4px 18px rgba(15,23,42,.06)}
-.tb-brand,.card-title,.bb-title,.ch-title,.empty-groups .t1{color:#172033!important}
-.tb-pill,.gh-r .ref,.squad-toolbar{background:#f1f5f9!important;color:#334155!important;border-color:#dbe3ee!important}
-.tb-logo,.ch-avatar,.bb-ic,.card-ic,.empty-groups .box{background:#fff!important;border-color:#e2e8f0!important;color:#475569!important}
-.avatar-menu{background:#fff!important;border-color:#e2e8f0!important;box-shadow:0 14px 35px rgba(15,23,42,.15)!important}
-.avatar-menu button{color:#334155!important}
-.card:not(.guild-card),.buy-banner,.clan-hero,.clan-map-wrap,.glory-chart-card,.squad-toolbar,.modal,.notice-modal,.launch-modal-box,.card{background:#fff!important;border:1px solid #e2e8f0!important;box-shadow:0 8px 24px rgba(15,23,42,.06)!important;color:#172033!important}
+
+/* === BAYZID GLORY / CONTRAST-SAFE LIGHT UI === */
+:root{--bg:#f3f6fb;--card:#fff;--line:#dce4ef;--line2:#c7d2e2;--text:#172033;--dim:#52627a;--muted:#718096;--gold:#b77900;--gold2:#f5b900;--green:#15803d;--red:#dc2626;--cyan:#087e9b;--blue:#2563eb;--violet:#6d28d9}
+html{background:#f3f6fb}
+body{background:radial-gradient(ellipse at 8% 0%,rgba(250,204,21,.16),transparent 32%),radial-gradient(ellipse at 94% 10%,rgba(37,99,235,.10),transparent 30%),linear-gradient(145deg,#fff 0%,#f4f7fc 52%,#edf3fb 100%)!important;color:var(--text)!important}
+.topbar{background:rgba(255,255,255,.94)!important;border-bottom:1px solid var(--line)!important;box-shadow:0 5px 20px rgba(30,50,80,.07)}
+.tb-brand,.card-title,.bb-title,.ch-title,.acc-name,.tx-title{color:#172033!important}
+.tb-brand span{color:#b77900!important}.tb-pill{background:#f1f5f9!important;color:#334155!important;border-color:#dbe3ee!important}
+.tb-pill i{color:#b77900!important}.tb-logo,.ch-avatar,.bb-ic,.card-ic,.empty-groups .box{background:#eff4fb!important;border-color:#d8e2ef!important;color:#315078!important}
+.avatar-menu{background:#fff!important;border:1px solid var(--line)!important;box-shadow:0 14px 35px rgba(15,23,42,.16)!important}
+.avatar-menu button{background:transparent!important;color:#26354b!important;box-shadow:none!important}.avatar-menu button:hover{background:#eff6ff!important;color:#1d4ed8!important}
+.card,.buy-banner,.clan-hero,.clan-map-wrap,.glory-chart-card,.squad-toolbar,.modal,.notice-modal,.launch-modal-box{background:#fff!important;border:1px solid var(--line)!important;box-shadow:0 10px 28px rgba(24,45,75,.07)!important;color:#172033!important;backdrop-filter:none!important}
 .card-head{border-color:#e8edf4!important}.card-title{color:#172033!important}
-.field label,.launch-caption,.launch-step,.bb-sub,.ch-slogan,.ch-subid,.empty-groups,.gh-r{color:#64748b!important}
-.field input,.field select,.sq-search{background:#fff!important;color:#172033!important;border:1px solid #cbd5e1!important;box-shadow:none!important}
-.field input::placeholder,.sq-search::placeholder{color:#94a3b8!important}
-.field select option{background:#fff!important;color:#172033!important}
-.launch-footer,.launch-steps{background:#f8fafc!important;border-color:#e2e8f0!important}
-.launch-step span{background:#fff!important;color:#475569!important;border-color:#cbd5e1!important}
-.launch-btn{background:linear-gradient(135deg,#facc15,#eab308)!important;color:#422006!important;box-shadow:0 7px 18px rgba(234,179,8,.22)!important}
-.launch-btn.insufficient{background:#e2e8f0!important;color:#64748b!important}
-.launch-btn.cooldown{background:#fef3c7!important;color:#92400e!important}
-.sq-chip{background:#f8fafc!important;color:#475569!important;border-color:#dbe3ee!important}
-.sq-chip.active{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important}
+.bb-sub,.field label,.launch-caption,.launch-step,.ch-slogan,.ch-subid,.empty-groups,.gh-r,.tx-time,.tx-row .tx-time{color:#52627a!important}
+.bb-sub b{color:#9a6500!important}
+.field input,.field select,.sq-search,.search-input{background:#fff!important;color:#172033!important;border:1px solid #c7d2e2!important;box-shadow:none!important}
+.field input::placeholder,.sq-search::placeholder{color:#8795a8!important}.field select option{background:#fff!important;color:#172033!important}
+.field input:focus,.field select:focus{border-color:#3b82f6!important;box-shadow:0 0 0 3px rgba(59,130,246,.13)!important}
+.launch-steps,.launch-footer{background:#f5f8fd!important;border-color:#dce5f0!important}
+.launch-step{color:#52627a!important}.launch-step b{color:#334155!important}.launch-step span{background:#fff!important;color:#334155!important;border-color:#cbd5e1!important}
+.launch-step.current{color:#1d4ed8!important}.launch-step.current span{background:#2563eb!important;color:#fff!important}
+.launch-btn{background:linear-gradient(135deg,#facc15,#eab308)!important;color:#422006!important;box-shadow:0 8px 18px rgba(202,138,4,.2)!important}
+.launch-btn.insufficient{background:#e2e8f0!important;color:#475569!important}.launch-btn.cooldown{background:#fef3c7!important;color:#92400e!important}
+.sq-chip{background:#f8fafc!important;color:#475569!important;border-color:#dbe3ee!important}.sq-chip.active{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important}
 .sq-mini-btn,.ch-sync-btn{background:#eff6ff!important;color:#1d4ed8!important;border-color:#bfdbfe!important}
-.pro-badge{background:#fef3c7!important;color:#92400e!important;border-color:#fcd34d!important}
-.ch-pill{background:#16a34a!important;color:#fff!important}
-.bb-arrow,.empty-groups .t2{color:#64748b!important}
+.pro-badge{background:#fef3c7!important;color:#92400e!important;border-color:#fcd34d!important}.ch-pill{background:#15803d!important;color:#fff!important}
+.gh-r .ref{background:#eff6ff!important;color:#1d4ed8!important;border-color:#bfdbfe!important}
+.empty-groups .t1{color:#334155!important}.empty-groups .t2{color:#64748b!important}
+.tx-ic{background:#eff6ff!important;color:#2563eb!important}.tx-amt{font-weight:800!important}.tx-amt.out{color:#dc2626!important}
+.msg.ok{background:#dcfce7!important;color:#166534!important}.msg.err{background:#fee2e2!important;color:#991b1b!important}
 button,.btn{transition:transform .18s,filter .18s,box-shadow .18s}
 button:active,.btn:active{transform:scale(.98)}
+@media(max-width:600px){.shell{width:min(100% - 22px,980px)!important}.card{border-radius:16px!important}.topbar{padding:10px 12px!important}}
 
 </style>
 </head>
