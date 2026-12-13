@@ -455,6 +455,49 @@ img[src*="logo.png"], img[src*="guild-emblem"]{display:block!important;width:100
   .modal{max-width:100%;border-radius:20px 20px 0 0;max-height:86svh;padding:18px 14px calc(20px + env(safe-area-inset-bottom))}
   .nav{padding:7px 8px calc(8px + env(safe-area-inset-bottom));min-height:64px}
 }
+
+/* BAYZID 777 mobile usability + low-render-cost pass */
+@media(max-width:600px){
+  .shell{width:100%;padding-left:10px;padding-right:10px}
+  .topbar{gap:8px;flex-wrap:wrap}
+  .tb-left{flex:1 1 150px}.tb-right{gap:5px}
+  .tb-pill{max-width:45vw;overflow:hidden;text-overflow:ellipsis}
+  .card{padding:14px;border-radius:15px}
+  .gc-cards-grid{grid-template-columns:minmax(0,1fr)!important;gap:10px}
+  .guild-card{min-width:0;padding:13px;gap:10px}
+  .gc-head{align-items:flex-start;flex-wrap:wrap}
+  .gc-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gc-kpi-cell{padding:9px 8px}
+  .gc-kpi-cell .v{font-size:13px}
+  .ch-top{padding-right:0}
+  .ch-pill{position:static;margin-bottom:10px}
+  .clan-map-grid{grid-template-columns:minmax(0,1fr);gap:9px}
+  .map-svg{height:42px;min-height:42px;transform:rotate(90deg)}
+  .map-groups-col{display:grid;grid-template-columns:minmax(0,1fr)}
+  .squad-toolbar{align-items:stretch}
+  .sq-filters{width:100%;max-width:100%}
+  .sq-tools{min-width:0;width:100%}
+  .sq-search{max-width:none}
+  .gcc-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .gcc-kpi{padding:7px 6px}.gcc-kpi .v{font-size:12px}
+  .gcc-bar-row{grid-template-columns:70px minmax(0,1fr) 62px;gap:6px}
+  .gcc-bar-row .lbl,.gcc-bar-row .num{font-size:9px}
+  .modal,.notice-modal,.launch-modal-box,.rei-pop-card{max-height:calc(100dvh - 28px);overflow-y:auto;width:100%;max-width:100%}
+  .dtl-bar{grid-template-columns:1fr}
+  .dtl-bot-acts{width:100%;flex-wrap:wrap}
+  .dtl-btn{flex:1}
+  .nav{padding-bottom:calc(7px + env(safe-area-inset-bottom))}
+}
+@media(max-width:380px){
+  .tb-brand{font-size:11px}.tb-pill{font-size:9px;padding:5px 6px}
+  .gcc-kpis{grid-template-columns:1fr}
+  .gc-kpi-cell .v{font-size:12px}
+  .launch-steps{gap:5px;padding:9px 7px}.launch-step{gap:4px}.launch-step b{font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
+}
+
 </style>
 </head>
 <body>
@@ -633,6 +676,21 @@ img[src*="logo.png"], img[src*="guild-emblem"]{display:block!important;width:100
         <div id="squad-body"></div>
         <div class="squad-download" id="squad-download" hidden><button class="squad-download-btn" type="button" onclick="downloadSquadInfo()"><i class="fa-solid fa-file-arrow-down"></i> Download Squad Info</button></div>
     </div>
+</div>
+
+
+<!-- Official channel welcome popup -->
+<div class="notice-modal-bg" id="channel-join-bg" style="display:none">
+  <div class="notice-modal" role="dialog" aria-modal="true" aria-labelledby="channel-join-title">
+    <button class="notice-x" type="button" aria-label="Close" onclick="closeChannelPopup()"><i class="fa-solid fa-xmark"></i></button>
+    <div class="notice-check"><i class="fa-brands fa-telegram"></i></div>
+    <div class="notice-title" id="channel-join-title">Join Our Official Channel</div>
+    <div class="notice-msg">BAYZID 777-এর আপডেট, ঘোষণা ও গুরুত্বপূর্ণ খবর পেতে আমাদের অফিসিয়াল Codex Lab Telegram Channel-এ যুক্ত হন।</div>
+    <div style="display:grid;gap:9px">
+      <a class="notice-btn" href="https://t.me/Codex_Lab" target="_blank" rel="noopener" onclick="closeChannelPopup()" style="display:block;text-align:center;text-decoration:none"> <i class="fa-brands fa-telegram"></i> Join Official Channel</a>
+      <button type="button" class="notice-btn" onclick="closeChannelPopup()" style="background:rgba(255,255,255,.08);color:#eee;border:1px solid rgba(255,255,255,.13)">Maybe Later</button>
+    </div>
+  </div>
 </div>
 
 <!-- Notice Modal -->
@@ -1833,11 +1891,21 @@ setInterval(()=>{
     const home = document.getElementById("page-home");
     if(home && !home.classList.contains("active")) return;
     loadBots();
-}, 3000);
-setInterval(()=>{ if(document.visibilityState === "visible") loadMe(); }, 25000);
+}, 8000);
+setInterval(()=>{ if(document.visibilityState === "visible") loadMe(); }, 45000);
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState === "visible") loadBots(); });
 
-loadMe().then(()=>{ loadBots(); checkNotices(); });
+function closeChannelPopup(){
+    const el = document.getElementById("channel-join-bg");
+    if(el){ el.classList.remove("active"); el.style.display = "none"; }
+    try{ localStorage.setItem("bayzid777_channel_prompted","1"); }catch(e){}
+}
+function showChannelPopup(){
+    try{ if(localStorage.getItem("bayzid777_channel_prompted")==="1") return; }catch(e){}
+    const el = document.getElementById("channel-join-bg");
+    if(el){ el.style.display="flex"; el.classList.add("active"); }
+}
+loadMe().then(()=>{ loadBots(); checkNotices(); showChannelPopup(); });
 </script>
 </body>
 </html>
