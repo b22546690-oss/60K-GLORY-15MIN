@@ -61,6 +61,7 @@ import aiohttp.web
 from Crypto.Cipher import AES
 from Crypto.Util.Padding import pad, unpad
 import httpx
+from firebase_store import load_json as firebase_load_json, save_json as firebase_save_json
 from protobuf_decoder.protobuf_decoder import Parser
 
 import REIFF_pb2
@@ -405,33 +406,21 @@ br_engine.set_bot_state(bot_state)
 def load_settings() -> dict:
     default = {
         "signup_credits": 20,
-        "max_concurrent_matches": 0,   # 0 = Unlimited parallel matches for maximum glory speed
-        "match_idle_timeout": 15.0,    # Fast match cycle turnover
-        "match_search_timeout": 28.0,  # Fast re-queue on stalled search
+        "max_concurrent_matches": 0,
+        "match_idle_timeout": 15.0,
+        "match_search_timeout": 28.0,
         "token_cache_ttl": 21600,
     }
     with _DATA_LOCK:
-        if not os.path.exists(SETTINGS_FILE):
-            return dict(default)
-        try:
-            with open(SETTINGS_FILE, "r", encoding="utf-8") as f:
-                d = json.load(f)
-                if isinstance(d, dict):
-                    default.update(d)
-        except Exception:
-            pass
+        data = firebase_load_json("settings", SETTINGS_FILE, default)
+        if isinstance(data, dict):
+            default.update(data)
     return default
 
 
 def save_settings(settings: dict) -> None:
     with _DATA_LOCK:
-        try:
-            tmp = SETTINGS_FILE + ".tmp"
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump(settings, f, indent=2)
-            os.replace(tmp, SETTINGS_FILE)
-        except Exception:
-            pass
+        firebase_save_json("settings", SETTINGS_FILE, settings)
 
 
 def apply_engine_settings_from_disk() -> None:
@@ -538,32 +527,22 @@ async def _get_total_match_count() -> int:
 # ==================== USERS, CREDITS & COUPONS (THREAD-SAFE) ====================
 def load_users() -> dict:
     with _DATA_LOCK:
-        if not os.path.exists(USERS_FILE):
-            save_users({})
+        data = firebase_load_json("users", USERS_FILE, {})
+        if not isinstance(data, dict):
             return {}
-        try:
-            with open(USERS_FILE, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                if not isinstance(data, dict):
-                    return {}
-                cleaned = False
-                for k in list(data.keys()):
-                    if k in ("admin", "owner") and data[k].get("is_admin"):
-                        del data[k]
-                        cleaned = True
-                if cleaned:
-                    save_users(data)
-                return data
-        except Exception:
-            return {}
+        cleaned = False
+        for k in list(data.keys()):
+            if k in ("admin", "owner") and isinstance(data[k], dict) and data[k].get("is_admin"):
+                del data[k]
+                cleaned = True
+        if cleaned:
+            save_users(data)
+        return data
 
 
 def save_users(users: dict):
     with _DATA_LOCK:
-        tmp = USERS_FILE + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(users, f, indent=2)
-        os.replace(tmp, USERS_FILE)
+        firebase_save_json("users", USERS_FILE, users)
 
 
 def _get_pending_credits(username: str) -> int:
@@ -628,46 +607,29 @@ def _release_user_credits(username: Optional[str], reserved_amount: int) -> None
 
 
 def load_coupons() -> dict:
+    default_coupons = {
+        "ABIR-PRO-GLORY": {"credits": 500, "created": time.time(), "used_by": None},
+        "ABIR-WELCOME": {"credits": 50, "created": time.time(), "used_by": None},
+    }
     with _DATA_LOCK:
-        if not os.path.exists(COUPONS_FILE):
-            default_coupons = {
-                "ABIR-PRO-GLORY": {"credits": 500, "created": time.time(), "used_by": None},
-                "ABIR-WELCOME": {"credits": 50, "created": time.time(), "used_by": None},
-            }
-            save_coupons(default_coupons)
-            return default_coupons
-        try:
-            with open(COUPONS_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            return {}
+        data = firebase_load_json("coupons", COUPONS_FILE, default_coupons)
+        return data if isinstance(data, dict) else {}
 
 
 def save_coupons(coupons: dict):
     with _DATA_LOCK:
-        tmp = COUPONS_FILE + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(coupons, f, indent=2)
-        os.replace(tmp, COUPONS_FILE)
+        firebase_save_json("coupons", COUPONS_FILE, coupons)
 
 
 def load_notices() -> list:
     with _DATA_LOCK:
-        if not os.path.exists(NOTICES_FILE):
-            return []
-        try:
-            with open(NOTICES_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            return []
+        data = firebase_load_json("notices", NOTICES_FILE, [])
+        return data if isinstance(data, list) else []
 
 
 def save_notices(notices: list):
     with _DATA_LOCK:
-        tmp = NOTICES_FILE + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(notices, f, indent=2)
-        os.replace(tmp, NOTICES_FILE)
+        firebase_save_json("notices", NOTICES_FILE, notices)
 
 
 def load_accounts() -> list:
