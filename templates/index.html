@@ -164,6 +164,39 @@ img[src*="logo.png"], img[src*="guild-emblem"]{
 .tb-ic{--em-size:42px}.lg-ic{--em-size:48px}.gc-avatar{--em-size:56px}
 .ch-avatar{--em-size:54px}.gi-av{--em-size:46px}
 @media(max-width:480px){.tb-logo{--em-size:34px}.logo-box{--em-size:48px}.gc-avatar{--em-size:48px}}
+
+/* BAYZID 777 responsive dashboard + lighter mobile rendering */
+@media(max-width:680px){
+  .wrap{width:100%;padding-left:10px;padding-right:10px}
+  .top{align-items:flex-start}
+  .brand{min-width:0;flex:1 1 100%}
+  .actions{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .actions .btn{justify-content:center;min-width:0;padding:9px 7px;font-size:10.5px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .stat{padding:11px;min-width:0}.stat .value{font-size:clamp(17px,5vw,23px);overflow-wrap:anywhere}
+  .guild-analytics,.content{grid-template-columns:minmax(0,1fr);gap:10px}
+  .panel{padding:12px;min-width:0}
+  .gi-card,.account{min-width:0}
+  .gi-top,.acc-top{flex-wrap:wrap}
+  .gi-right{text-align:left}
+  .gi-nums{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .content{display:grid}
+  .filters{width:100%;flex-wrap:wrap}
+  .search{width:100%;max-width:none}
+  .logs{max-height:360px}
+  .account-list{min-width:0}
+  .acc-actions .btn{flex:1 1 auto;justify-content:center}
+  .overlay .dialog{max-height:calc(100dvh - 28px);overflow:auto}
+}
+@media(max-width:380px){
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .actions{grid-template-columns:minmax(0,1fr)}
+  .brand h1{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
+}
+
 </style>
 </head>
 <body>
@@ -641,7 +674,7 @@ $("account-form").onsubmit = async e => {
 };
 
 load();
-setInterval(()=>{ if(document.visibilityState === "visible") load(); }, 2500);
+setInterval(()=>{ if(document.visibilityState === "visible") load(); }, 8000);
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState === "visible") load(); });
 </script>
 </body>
