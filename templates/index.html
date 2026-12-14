@@ -51,4 +51,25 @@ hr,.divider{border-color:rgba(109,255,177,.14)!important}
 img{max-width:100%}
 @media(max-width:700px){.wrap,.container{padding-left:14px!important;padding-right:14px!important}.card,.panel,.box{border-radius:17px!important}}
 
+
+/* === LANDING PAGE SPACING & MOBILE OVERFLOW REPAIR === */
+.wrap{display:flex;flex-direction:column;gap:26px}
+.wrap>*{min-width:0}
+.top,.actions,.cta,.features{gap:14px!important}
+.hero{gap:clamp(20px,4vw,36px)!important}
+.features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.feature,.visual{min-width:0;padding:20px!important}
+.visual>*+*{margin-top:12px}
+.cta{display:flex;flex-wrap:wrap}
+.btn{min-height:42px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 15px}
+@media(max-width:700px){
+ .wrap{gap:20px!important;padding:18px 14px 38px!important}
+ .top{align-items:flex-start;flex-wrap:wrap}
+ .actions{width:100%;flex-wrap:wrap}
+ .hero{display:grid;grid-template-columns:minmax(0,1fr)!important}
+ .features{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+ .feature,.visual{padding:16px!important}
+ .cta>*{flex:1 1 145px}
+}
+
 </style></head><body><main class="wrap"><header class="top"><div class="brand"><img src="https://iili.io/oTgpGUu.jpg"><div><b>BAYZID 777</b><small>GLORY AUTOMATION PLATFORM</small></div></div><div class="actions"><a class="btn" href="https://t.me/Codex_Lab" target="_blank"><i class="fa-brands fa-telegram"></i> Community</a><a class="btn primary" href="/login">Login / Register <i class="fa-solid fa-arrow-right"></i></a></div></header><section class="hero"><div><div class="tag">Control your squad · Simplify your workflow</div><h1>One panel.<br><span>Full control.</span></h1><p>Manage your personal bot accounts, guild automation, teams and activity from one clean dashboard. Connect your own tools with a secure, user-specific API.</p><div class="cta"><a class="btn primary" href="/login"><i class="fa-solid fa-rocket"></i> Get Started</a><a class="btn" href="/login"><i class="fa-solid fa-user-plus"></i> Create Account</a></div></div><div class="visual"><img src="https://iili.io/oTgpGUu.jpg"><h3>BAYZID 777 Control Center</h3><p>Personal workspace · Account-scoped API · Credit-aware actions</p><div class="metric"><div><b>24/7</b><span>MONITORING</span></div><div><b>API</b><span>INTEGRATION</span></div><div><b>1:1</b><span>USER SCOPE</span></div></div></div></section><section class="features"><article class="feature"><i class="fa-solid fa-robot"></i><h3>Bot Management</h3><p>Launch and manage your bot setup from your own account dashboard.</p></article><article class="feature"><i class="fa-solid fa-code"></i><h3>Personal API</h3><p>Connect supported account actions to your website, app or Telegram bot with your own private API key.</p></article><article class="feature"><i class="fa-solid fa-coins"></i><h3>Credit Protection</h3><p>Credit-consuming actions are checked on the server before work starts.</p></article></section><footer class="foot"><span>© BAYZID 777 · All rights reserved</span><span>Powered by Codex Lab</span></footer></main></body></html>
