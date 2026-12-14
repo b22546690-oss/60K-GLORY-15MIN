@@ -55,6 +55,35 @@ hr,.divider{border-color:rgba(109,255,177,.14)!important}
 img{max-width:100%}
 @media(max-width:700px){.wrap,.container{padding-left:14px!important;padding-right:14px!important}.card,.panel,.box{border-radius:17px!important}}
 
+
+/* === API PAGE: MATCH DASHBOARD + FIXED MOBILE NAV === */
+:root{--bg:#07130f;--panel:#0d2119;--line:rgba(109,255,177,.2);--text:#f2fff7;--muted:#a8c5b4;--gold:#27e58a;--green:#27e58a;--red:#ff5263;--blue:#8dffc1}
+html{min-height:100%;background:#07130f!important;scroll-padding-bottom:100px}
+body{min-height:100vh;padding:18px 16px calc(112px + env(safe-area-inset-bottom))!important;background:radial-gradient(ellipse at 8% 0%,rgba(39,229,138,.16),transparent 38%),radial-gradient(ellipse at 95% 92%,rgba(255,82,99,.075),transparent 32%),linear-gradient(145deg,#06110d,#0b1d15 52%,#07130f)!important;color:#f2fff7!important}
+.top{position:relative;padding:12px 14px;margin:0 0 18px;border:1px solid rgba(109,255,177,.25);border-radius:17px;background:linear-gradient(110deg,#123b29,#0b2419 62%,#35151d)!important;box-shadow:0 12px 34px rgba(0,0,0,.3)}
+.brand b{color:#f2fff7!important}.brand small{color:#b8d8c5!important}.logo{border:2px solid #27e58a!important}
+.top .btn{background:linear-gradient(125deg,#8dffc1,#27e58a)!important;color:#062014!important;border:1px solid #8dffc1!important}
+.hero,.card{background:linear-gradient(150deg,#123a29 0%,#0b2419 100%)!important;border:1px solid rgba(109,255,177,.23)!important;color:#f2fff7!important;box-shadow:0 16px 42px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.04)!important}
+.hero h1,.card h2,.brand b{color:#f2fff7!important}
+.hero p,.status,.hint,.desc,.footer{color:#b6d0c0!important}
+.eyebrow{color:#8dffc1!important}
+.notice{background:rgba(39,229,138,.09)!important;border:1px solid rgba(39,229,138,.32)!important;color:#d9f5e4!important}
+.endpoint{border-color:rgba(141,255,193,.16)!important}
+.method{background:rgba(39,229,138,.16)!important;color:#8dffc1!important}
+.method.post{background:rgba(255,82,99,.14)!important;color:#ff9aa5!important}
+code{color:#a8ffd0!important}
+.code{background:#06170f!important;color:#e3f8eb!important;border:1px solid rgba(141,255,193,.2)!important}
+.keybox input{background:#06170f!important;color:#f2fff7!important;border-color:rgba(141,255,193,.25)!important}
+.btn{background:linear-gradient(135deg,#123b29,#0c281c)!important;color:#eafff2!important;border-color:rgba(141,255,193,.25)!important}
+.btn.gold{background:linear-gradient(120deg,#8dffc1,#27e58a)!important;color:#052114!important;border-color:#8dffc1!important}
+.btn.danger{background:linear-gradient(130deg,#ff7180,#e52e48)!important;color:#fff!important;border-color:#ff7180!important}
+input::placeholder{color:#789487!important}
+.api-bottom-nav{position:fixed;z-index:9999;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,620px);min-height:75px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1.2fr 1fr 1fr 1fr;gap:7px;background:rgba(5,22,15,.98);border:1px solid rgba(93,255,168,.22);border-bottom:0;border-radius:20px 20px 0 0;box-shadow:0 -12px 38px rgba(0,0,0,.5);backdrop-filter:blur(22px)}
+.api-bottom-nav a{min-width:0;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-decoration:none;border:1px solid transparent;border-radius:13px;background:rgba(14,43,29,.78);color:#b8d4c3;font-size:9px;font-weight:850}
+.api-bottom-nav a i{font-size:17px}
+.api-bottom-nav a.active{background:linear-gradient(145deg,#8dffc1,#27e58a 65%,#12bd70);color:#052114;border-color:#a8ffd0;box-shadow:0 7px 22px rgba(39,229,138,.28)}
+@media(max-width:380px){.api-bottom-nav{gap:4px;padding-left:7px;padding-right:7px}.api-bottom-nav a{font-size:8px}.api-bottom-nav a i{font-size:15px}}
+
 </style></head><body><main class="wrap">
 <header class="top"><div class="brand"><img class="logo" src="https://iili.io/oTgpGUu.jpg"><div><b>BAYZID 777</b><small>Personal API Integration Center</small></div></div><a class="btn" href="/dashboard"><i class="fa-solid fa-arrow-left"></i> Dashboard</a></header>
 <section class="hero"><div class="eyebrow">Developer tools · Personal access</div><h1>Your account. Your API.</h1><p>Connect your BAYZID 777 account to your own website, application or Telegram bot. Every API key is private to your account. Requests cannot read or control another user's bots, teams or credits.</p></section>
@@ -95,6 +124,13 @@ const data = await response.json();
 console.log(data);</pre><p class="hint">Keep the key on your backend. Do not expose it in a browser app.</p></section></div>
 <div class="notice section"><b>Credit policy:</b> Guild launches consume credits according to the requested bot count. The API checks your available balance before creating the launch. Read-only requests and account pause/resume do not consume launch credits.</div>
 <div class="footer">BAYZID 777 · Personal API Integration · Secure by account ownership</div></main>
+<nav class="api-bottom-nav" aria-label="Main navigation">
+<a href="/dashboard"><i class="fa-solid fa-house"></i><span>Home</span></a>
+<a href="/dashboard"><i class="fa-solid fa-wallet"></i><span>Credits</span></a>
+<a href="/dashboard"><i class="fa-solid fa-clock-rotate-left"></i><span>Activity</span></a>
+<a class="active" href="/api-docs" aria-current="page"><i class="fa-solid fa-code"></i><span>API</span></a>
+<a href="/dashboard"><i class="fa-solid fa-user"></i><span>Profile</span></a>
+</nav>
 <script>
 async function loadInfo(){try{const r=await fetch('/api/user/api-key');const d=await r.json();if(!d.ok){location.href='/login';return;}document.getElementById('key-status').textContent=d.enabled?'Active key · '+(d.prefix||'')+' · Created '+(d.created_at||''):'No API key generated yet';document.getElementById('base-url').textContent=d.base_url||location.origin+'/public-api/v1';}catch(e){document.getElementById('key-status').textContent='Could not load key status';}}
 async function createKey(){const b=document.querySelector('.keybox .gold');b.disabled=true;try{const r=await fetch('/api/user/api-key/create',{method:'POST'});const d=await r.json();if(!d.ok){throw Error(d.error||'Could not generate key');}document.getElementById('api-key').type='text';document.getElementById('api-key').value=d.api_key;document.getElementById('key-message').textContent='New key generated. Copy it now; it will not be shown again.';await loadInfo();}catch(e){document.getElementById('key-message').textContent=e.message;}finally{b.disabled=false;}}
