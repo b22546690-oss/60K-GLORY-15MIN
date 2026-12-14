@@ -1698,7 +1698,7 @@ class AccountGenerator:
                 _emit(f"Generating bot #{slot_num} ({clean_prefix}*****)...")
                 acc = cls.create_one(
                     region=region, prefix=clean_prefix, session=sess, active_mode=active_mode,
-                    bio=bio, clan_id=clan_id, error_out=local_errs, proxy_url=p_url,
+                    bio=bio, clan_id=None, error_out=local_errs, proxy_url=p_url,
                     owner_username=owner_username, group_id=group_id,
                 )
                 if acc:
