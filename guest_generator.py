@@ -1752,7 +1752,7 @@ class AccountGenerator:
                 try:
                     retry_acc = cls.create_one(
                         region=region, prefix=clean_prefix, session=sess2, active_mode=active_mode,
-                        bio=bio, clan_id=clan_id, error_out=local_errs, proxy_url=p_url2,
+                        bio=bio, clan_id=None, error_out=local_errs, proxy_url=p_url2,
                         owner_username=owner_username, group_id=group_id,
                     )
                 finally:
