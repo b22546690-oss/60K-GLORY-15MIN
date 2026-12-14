@@ -2557,6 +2557,8 @@ async def create_four_accounts(
     reserved_credits: int = 0,
 ):
     owner_clean = str(owner_username or "").strip().lower()
+    if int(count) != 4:
+        count = 4
     lid = str(launch_id or secrets.token_hex(6))
     launch_meta = bot_state.launches.setdefault(lid, {})
     launch_meta.update({
@@ -2642,27 +2644,64 @@ async def create_four_accounts(
 
         live_rel, live_cv, _ = await _get_version_config_cached(region)
 
-        # Retry join_clan for any account where initial join didn't report success
-        join_tasks = []
-        join_targets = []
-        for a in accounts:
-            tok_val = a.get("jwt_token") or a.get("token")
-            if tok_val and str(clan_id).strip().isdigit() and not a.get("clan_joined"):
-                srv_u = _normalize_server_url(a.get("server_url"), region)
-                rel_u = a.get("release_version") or live_rel
-                join_targets.append(a)
-                join_tasks.append(join_clan(tok_val, str(clan_id), region=region, server_url=srv_u, release_version=rel_u))
-        if join_tasks:
+        # A squad is accepted only when all four generated accounts are confirmed in the target guild.
+        expected_ids = [str(a.get("account_id") or a.get("uid") or "") for a in accounts]
+        if len(accounts) != 4 or len(set(expected_ids)) != 4 or any(not uid.isdigit() for uid in expected_ids):
+            launch_meta["error"] = "Full squad validation failed: exactly four unique game UIDs are required."
+            _prog("[ERR] " + launch_meta["error"])
+            return []
+
+        confirmed_ids = set()
+        for attempt in range(1, 5):
             try:
-                res_list = await asyncio.wait_for(asyncio.gather(*join_tasks, return_exceptions=True), timeout=8.0)
-                for a_obj, jr in zip(join_targets, res_list):
-                    if isinstance(jr, tuple) and jr[0]:
-                        a_obj["clan_joined"] = True
-                        a_obj["clan_join_msg"] = jr[1]
-                    elif isinstance(jr, tuple):
-                        a_obj["clan_join_msg"] = jr[1]
-            except Exception:
-                pass
+                info = await fetch_clan_info_live(str(clan_id), region=region, force=True)
+                member_map = (info or {}).get("member_glory") or {}
+                confirmed_ids = {uid for uid in expected_ids if uid in member_map}
+            except Exception as verify_error:
+                confirmed_ids = set()
+                _prog(f"[GUILD CHECK] Attempt {attempt}/4 could not verify membership: {str(verify_error)[:100]}")
+
+            if len(confirmed_ids) == 4:
+                break
+
+            missing_accounts = [
+                a for a, uid in zip(accounts, expected_ids) if uid not in confirmed_ids
+            ]
+            _prog(f"[GUILD CHECK] Confirmed {len(confirmed_ids)}/4 members; retrying {len(missing_accounts)} missing account(s) (attempt {attempt}/4)...")
+            for a in missing_accounts:
+                tok_val = a.get("jwt_token") or a.get("token")
+                if not tok_val:
+                    continue
+                try:
+                    result = await asyncio.wait_for(
+                        join_clan(
+                            tok_val, str(clan_id), region=region,
+                            server_url=_normalize_server_url(a.get("server_url"), region),
+                            release_version=a.get("release_version") or live_rel,
+                        ),
+                        timeout=12.0,
+                    )
+                    if isinstance(result, tuple):
+                        a["clan_join_msg"] = str(result[1] or "")
+                except Exception as join_error:
+                    a["clan_join_msg"] = str(join_error)[:120]
+            if attempt < 4:
+                await asyncio.sleep(3.0)
+
+        if len(confirmed_ids) != 4:
+            missing = [uid for uid in expected_ids if uid not in confirmed_ids]
+            launch_meta["error"] = (
+                f"Only {len(confirmed_ids)}/4 accounts were confirmed inside Guild {clan_id}. "
+                "No partial squad was launched and reserved credits will be returned. "
+                "Enable Auto-Accept, check guild capacity/requirements, then try again."
+            )
+            _prog("[ERR] " + launch_meta["error"] + f" Missing UIDs: {', '.join(missing)}")
+            return []
+
+        for a, uid in zip(accounts, expected_ids):
+            a["clan_joined"] = True
+            a["clan_join_msg"] = "Confirmed in guild member list"
+        _prog(f"[GUILD CHECK] All 4/4 accounts confirmed inside Guild {clan_id}. Proceeding with full squad.")
 
         team_accounts = [
             {
@@ -3103,7 +3142,7 @@ async def api_create_team(request):
         body = await request.json()
         region = str(body.get("region", "BD")).upper()
         clan_id = str(body.get("clan_id", "")).strip() or "3101807266"
-        count = max(1, min(4, int(body.get("count", 4))))
+        count = 4
         launch_id = secrets.token_hex(6)
         owner_clean = str(s["username"] or "").strip().lower()
         bot_state.launches[launch_id] = {
@@ -3583,7 +3622,7 @@ async def public_api_launch_guild(request):
     try:
         body = await request.json()
         guild_id = str(body.get("clan_id") or body.get("guild_id") or "").strip()
-        count = max(1, min(4, int(body.get("count", 4))))
+        count = 4
         region = str(body.get("region", "BD")).upper()
         if not guild_id.isdigit():
             return _api_error("Valid numeric clan_id is required")
@@ -3743,7 +3782,7 @@ async def api_start_guild(request):
         return aiohttp.web.json_response({"ok": False, "error": "Not logged in"})
     body = await request.json()
     guild_id = str(body.get("clan_id") or body.get("guild_id", "")).strip()
-    count = max(1, min(4, int(body.get("count", 4))))
+    count = 4
     region = str(body.get("region", "BD")).upper()
     if not guild_id or not guild_id.isdigit():
         return aiohttp.web.json_response({"ok": False, "error": "Valid numeric Guild / Clan ID is required"})
