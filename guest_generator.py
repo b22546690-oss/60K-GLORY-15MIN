@@ -64,7 +64,7 @@ except (TypeError, ValueError):
     GEN_MAX_WORKERS = 16
 
 try:
-    DIRECT_REGISTER_GAP = max(2.5, min(7.0, float(os.environ.get("DIRECT_REGISTER_GAP", "3.5") or "3.5")))
+    DIRECT_REGISTER_GAP = max(1.2, min(5.0, float(os.environ.get("DIRECT_REGISTER_GAP", "2.3") or "2.3")))
 except (TypeError, ValueError):
     DIRECT_REGISTER_GAP = 2.3
 
@@ -222,7 +222,7 @@ def _acquire_direct_register_slot() -> Tuple[bool, int]:
         with _DIRECT_REG_LOCK:
             now = time.time()
             if _DIRECT_COOLDOWN_UNTIL > now:
-                wait_for = _DIRECT_COOLDOWN_UNTIL - now
+                return False, max(1, int(_DIRECT_COOLDOWN_UNTIL - now))
             if _DIRECT_STRIKES > 0 and (now - _DIRECT_LAST_429) > 120.0:
                 _DIRECT_STRIKES = 0
             if now < _DIRECT_NEXT_AT:
@@ -1674,9 +1674,10 @@ class AccountGenerator:
         if proxy_cnt == 0:
             rem, msg_cd = get_cooldown_info()
             if rem > 0:
-                _emit(f"[WAIT] Previous rate limit active. Waiting {rem}s before starting the 4-account sequence...")
-                time.sleep(rem + 0.5)
-                _emit("[WAIT] Cooldown finished. Starting account generation sequentially.")
+                cls.last_rate_limited = True
+                cls.last_error = msg_cd
+                _emit(f"[RATE-LIMIT] {msg_cd}")
+                return []
 
         try:
             fetch_version_config(region)
@@ -1698,7 +1699,7 @@ class AccountGenerator:
                 _emit(f"Generating bot #{slot_num} ({clean_prefix}*****)...")
                 acc = cls.create_one(
                     region=region, prefix=clean_prefix, session=sess, active_mode=active_mode,
-                    bio=bio, clan_id=None, error_out=local_errs, proxy_url=p_url,
+                    bio=bio, clan_id=clan_id, error_out=local_errs, proxy_url=p_url,
                     owner_username=owner_username, group_id=group_id,
                 )
                 if acc:
@@ -1710,41 +1711,12 @@ class AccountGenerator:
                     return acc
 
                 reason = local_errs[-1] if local_errs else (cls.last_error or "unknown error")
-                if ("429" in reason or cls.last_rate_limited):
-                    # Respect upstream cooldown, then retry this same account slot.
-                    # Never start the next account while the service is rate-limiting.
-                    for cooldown_retry in range(2):
-                        rem, cooldown_msg = get_cooldown_info()
-                        wait_seconds = max(12, int(rem or 0))
-                        _emit(f"[WAIT] Bot #{slot_num}: rate limit received; waiting {wait_seconds}s before retry {cooldown_retry + 1}/2...")
-                        time.sleep(wait_seconds + 0.5)
-                        local_errs.clear()
-                        cls.last_rate_limited = False
-                        retry_session = _build_session(proxy_url=p_url)
-                        try:
-                            retry_acc = cls.create_one(
-                                region=region, prefix=clean_prefix, session=retry_session, active_mode=active_mode,
-                                bio=bio, clan_id=None, error_out=local_errs, proxy_url=p_url,
-                                owner_username=owner_username, group_id=group_id,
-                            )
-                        finally:
-                            try:
-                                retry_session.close()
-                            except Exception:
-                                pass
-                        if retry_acc:
-                            with done_lock:
-                                done_counter[0] += 1
-                                cur_done = done_counter[0]
-                            _emit(f"[CREATED_OK] {cur_done}/{target_count} Created: {retry_acc.get('name')} | UID: {retry_acc.get('uid')}")
-                            return retry_acc
-                        reason = local_errs[-1] if local_errs else (cls.last_error or "Account generation failed")
-                        if not cls.last_rate_limited and "429" not in reason:
-                            break
-                    errs.append(reason)
-                    rate_limited_flag[0] = True
-                    cls.last_rate_limited = True
-                    return None
+                if "429" in reason or cls.last_rate_limited:
+                    if proxy_cnt == 0:
+                        rate_limited_flag[0] = True
+                        cls.last_rate_limited = True
+                        errs.append(reason)
+                        return None
 
                 _emit(f"[WARN] Retrying bot #{slot_num} ({reason})...")
                 p_url2 = _pick_egress_proxy(exclude={p_url} if p_url else None)
@@ -1752,7 +1724,7 @@ class AccountGenerator:
                 try:
                     retry_acc = cls.create_one(
                         region=region, prefix=clean_prefix, session=sess2, active_mode=active_mode,
-                        bio=bio, clan_id=None, error_out=local_errs, proxy_url=p_url2,
+                        bio=bio, clan_id=clan_id, error_out=local_errs, proxy_url=p_url2,
                         owner_username=owner_username, group_id=group_id,
                     )
                 finally:
@@ -1779,7 +1751,7 @@ class AccountGenerator:
                 except Exception:
                     pass
 
-        if True:
+        if proxy_cnt == 0:
             for idx in range(1, target_count + 1):
                 if rate_limited_flag[0]:
                     break
@@ -1787,10 +1759,6 @@ class AccountGenerator:
                     acc = _worker(idx)
                     if acc:
                         results.append(acc)
-                        if idx < target_count:
-                            pause_for = random.uniform(4.0, 6.0)
-                            _emit(f"[WAIT] Account {idx}/{target_count} is ready. Waiting {pause_for:.1f}s before creating the next account...")
-                            time.sleep(pause_for)
                 except Exception as exc:
                     errs.append(str(exc)[:120])
 
