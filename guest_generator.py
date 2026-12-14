@@ -64,7 +64,7 @@ except (TypeError, ValueError):
     GEN_MAX_WORKERS = 16
 
 try:
-    DIRECT_REGISTER_GAP = max(1.2, min(5.0, float(os.environ.get("DIRECT_REGISTER_GAP", "2.3") or "2.3")))
+    DIRECT_REGISTER_GAP = max(2.5, min(7.0, float(os.environ.get("DIRECT_REGISTER_GAP", "3.5") or "3.5")))
 except (TypeError, ValueError):
     DIRECT_REGISTER_GAP = 2.3
 
@@ -222,7 +222,7 @@ def _acquire_direct_register_slot() -> Tuple[bool, int]:
         with _DIRECT_REG_LOCK:
             now = time.time()
             if _DIRECT_COOLDOWN_UNTIL > now:
-                return False, max(1, int(_DIRECT_COOLDOWN_UNTIL - now))
+                wait_for = _DIRECT_COOLDOWN_UNTIL - now
             if _DIRECT_STRIKES > 0 and (now - _DIRECT_LAST_429) > 120.0:
                 _DIRECT_STRIKES = 0
             if now < _DIRECT_NEXT_AT:
@@ -1674,10 +1674,9 @@ class AccountGenerator:
         if proxy_cnt == 0:
             rem, msg_cd = get_cooldown_info()
             if rem > 0:
-                cls.last_rate_limited = True
-                cls.last_error = msg_cd
-                _emit(f"[RATE-LIMIT] {msg_cd}")
-                return []
+                _emit(f"[WAIT] Previous rate limit active. Waiting {rem}s before starting the 4-account sequence...")
+                time.sleep(rem + 0.5)
+                _emit("[WAIT] Cooldown finished. Starting account generation sequentially.")
 
         try:
             fetch_version_config(region)
