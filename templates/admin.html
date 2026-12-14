@@ -289,6 +289,10 @@ button.adm-chip-btn.danger{background:#fee2e2!important;color:#b91c1c!important;
 .empty{color:#64748b!important}
 @media(max-width:640px){.shell{padding:14px 12px 48px!important}.topbar{top:5px!important}.admin-nav{top:70px!important}.login-card{padding:25px 20px!important}}
 
+
+/* Keep payment form values stable while editing on mobile */
+#payments input{font-size:16px;min-height:46px;touch-action:manipulation}#pay-brand-key{font-family:Inter,sans-serif;letter-spacing:.2px;-webkit-text-security:disc}
+#pay-package-list .row{background:rgba(16,185,129,.07);border-color:rgba(16,185,129,.22)}
 </style>
 </head>
 <body>
@@ -417,7 +421,7 @@ button.adm-chip-btn.danger{background:#fee2e2!important;color:#b91c1c!important;
             <div class="card-head"><div class="card-ic"><i class="fa-solid fa-wallet"></i></div><div class="card-title">Payment Gateway & Credit Pricing</div></div>
             <div class="card-body">
                 <div class="info"><i class="fa-solid fa-shield-halved"></i><div>Brand API Key is stored server-side and never shown to users. Leave the key blank to keep the saved key.</div></div>
-                <div class="field"><label>Brand API Key</label><input id="pay-brand-key" type="text" inputmode="text" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Enter / replace Brand API Key"></div>
+                <div class="field"><label>Brand API Key</label><input id="pay-brand-key" type="password" inputmode="text" autocapitalize="off" autocomplete="new-password" autocorrect="off" spellcheck="false" data-1p-ignore="true" placeholder="Enter / replace Brand API Key"></div>
                 <div class="eng-grid">
                     <div class="field"><label>bKash Payment Number</label><input id="pay-bkash" type="text" placeholder="01XXXXXXXXX"></div>
                     <div class="field"><label>Nagad Payment Number</label><input id="pay-nagad" type="text" placeholder="01XXXXXXXXX"></div>
@@ -892,7 +896,7 @@ async function loadPaymentSettings(){
         if(key)key.placeholder=d.has_brand_api_key?"API Key saved (enter new key to replace)":"Brand API Key not configured";
     }catch(e){}
 }
-["pay-brand-key","pay-bkash","pay-nagad","pay-unit-price","pay-enabled","pay-package-amount","pay-package-credits"].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener("input",()=>{paymentSettingsDirty=true;});});
+["pay-brand-key","pay-bkash","pay-nagad","pay-unit-price","pay-enabled","pay-package-amount","pay-package-credits"].forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener("focus",()=>{paymentSettingsDirty=true;});el.addEventListener("input",()=>{paymentSettingsDirty=true;});}});
 async function savePaymentSettings(){
     const msg=document.getElementById("pay-settings-msg"); msg.className="msg";
     const packages=paymentPackagesDraft.map(p=>({amount:Number(p.amount),credits:Number(p.credits)}));
