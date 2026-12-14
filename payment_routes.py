@@ -62,6 +62,7 @@ def build_payment_handlers(ctx):
             method, amount = str(body.get("method_code", "")).upper().strip(), int(body.get("amount", 0))
             st = load_settings()
             if method not in ("BKASH", "NAGAD") or amount <= 0: raise ValueError("Choose bKash/Nagad and a valid amount")
+            if not st.get("payment_enabled", True): return web.json_response({"ok": False, "error": "Payment gateway is disabled by admin"}, status=503)
             if not st.get("brand_api_key"): return web.json_response({"ok": False, "error": "Payment API is not configured"}, status=503)
             number = str(st.get("bkash_number" if method == "BKASH" else "nagad_number", "")).strip()
             if not number: return web.json_response({"ok": False, "error": "Payment number is not configured"}, status=503)
