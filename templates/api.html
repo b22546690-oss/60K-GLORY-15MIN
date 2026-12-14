@@ -4,6 +4,57 @@
 :root{--bg:#10110e;--panel:#1b1d18;--panel2:#22251e;--line:rgba(255,255,255,.1);--text:#f7f5ee;--muted:#aaa99e;--gold:#e2c06d;--green:#50d6a0;--red:#ff7777;--blue:#7db4ff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#51452b55,transparent 38%),radial-gradient(ellipse at 90% 18%,#174e3b33,transparent 34%),linear-gradient(145deg,#10110e,#191b16 55%,#10110e);color:var(--text);font:14px Inter,sans-serif;min-height:100vh;padding:22px 16px 60px}
 .wrap{max-width:1080px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}.brand{display:flex;gap:12px;align-items:center}.logo{width:46px;height:46px;border-radius:14px;object-fit:cover;border:1px solid #e2c06d66}.brand b{font-size:17px;letter-spacing:.5px}.brand small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.btn{border:1px solid var(--line);background:#ffffff0d;color:var(--text);border-radius:10px;padding:10px 14px;font-weight:800;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px}.btn.gold{background:linear-gradient(130deg,#f7e7b3,#c9a951);color:#17150f;border:0}.hero{padding:26px;border:1px solid #e2c06d55;border-radius:22px;background:linear-gradient(120deg,#29271e,#1b211b);box-shadow:0 20px 55px #0005}.eyebrow{color:var(--gold);font-weight:900;font-size:10px;letter-spacing:2px;text-transform:uppercase}.hero h1{font-size:clamp(26px,5vw,42px);margin:10px 0}.hero p{color:#c7c6bb;line-height:1.7;max-width:720px}.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:15px;margin-top:16px}.card{border:1px solid var(--line);border-radius:18px;background:linear-gradient(150deg,#24271f,#171914);padding:20px;min-width:0}.card h2{font-size:15px;margin:0 0 14px}.status{color:var(--muted);font-size:12px;margin-bottom:12px}.keybox{display:flex;gap:8px}.keybox input{min-width:0;flex:1;background:#0d0f0c;border:1px solid var(--line);border-radius:10px;color:#fff;padding:13px;font:12px 'JetBrains Mono',monospace}.hint{font-size:11px;color:var(--muted);line-height:1.6;margin-top:12px}.danger{color:#ffaaaa;border-color:#ff777755}.endpoint{padding:13px 0;border-top:1px solid var(--line)}.endpoint:first-of-type{border-top:0}.method{font:800 10px 'JetBrains Mono';padding:4px 7px;border-radius:6px;background:#50d6a022;color:var(--green);margin-right:7px}.method.post{background:#7db4ff22;color:var(--blue)}code,pre{font-family:'JetBrains Mono',monospace}code{color:#e6d39a;font-size:11px;overflow-wrap:anywhere}.desc{font-size:11px;color:var(--muted);margin:6px 0 0}.code{background:#0d0f0c;border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto;color:#d8e0d1;font:11px/1.65 'JetBrains Mono',monospace;white-space:pre}.section{margin-top:16px}.notice{border:1px solid #e2c06d44;background:#e2c06d0d;padding:13px;border-radius:12px;color:#ded4b6;font-size:11px;line-height:1.6}.footer{color:#77796e;text-align:center;font-size:10px;margin-top:24px}@media(max-width:760px){.grid{grid-template-columns:1fr}.hero{padding:20px}.top{align-items:flex-start}.keybox{flex-wrap:wrap}.keybox input{flex-basis:100%}}
+
+/* BAYZID 777 — unified emerald / signal-red design system */
+:root{
+ --bg:#07130f!important;--panel:#0d2119!important;--panel2:#123126!important;
+ --line:rgba(109,255,177,.16)!important;--line2:rgba(109,255,177,.28)!important;
+ --gold:#27e58a!important;--gold2:#19c978!important;--gold-light:#8dffc1!important;
+ --green:#27e58a!important;--green2:#12a866!important;--emerald:#27e58a!important;
+ --red:#ff5263!important;--danger:#ff5263!important;
+ --text:#f2fff7!important;--dim:#b0c8bb!important;--muted:#789487!important;
+ --cyan:#27e58a!important;--blue:#27e58a!important;--violet:#27e58a!important;
+}
+html,body{color:#f2fff7!important;background-color:#07130f!important}
+body{background-image:radial-gradient(ellipse at 8% 0%,rgba(39,229,138,.16),transparent 38%),radial-gradient(ellipse at 95% 92%,rgba(255,82,99,.075),transparent 32%),linear-gradient(145deg,#06110d 0%,#0b1d15 52%,#07130f 100%)!important}
+header,.topbar,.navbar,.bottom-nav,.sidebar,.nav,.menu,.modal,.modal-content,.card,.panel,.box,.feature,.visual,.hero,.section,.api-card,.keybox,.tabs,.auth-card,.login-card{
+ border-color:rgba(109,255,177,.17)!important
+}
+.card,.panel,.box,.feature,.visual,.api-card,.keybox,.auth-card,.login-card{
+ background:linear-gradient(145deg,rgba(17,48,35,.96),rgba(9,27,19,.98))!important;
+ box-shadow:0 18px 55px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.035)!important
+}
+a{color:#72ffb2}
+button,.btn,.tab,.nav-btn,.copy,.copy-small,.btn-act,.btn-details,.btn-squad,.btn-violet{
+ border-color:rgba(109,255,177,.22)!important;
+ background:linear-gradient(135deg,#123b29,#0c281c)!important;
+ color:#eafff2!important
+}
+button:hover,.btn:hover,.nav-btn:hover,.btn-act:hover,.btn-details:hover{
+ border-color:#27e58a!important;background:linear-gradient(135deg,#18583a,#103c29)!important
+}
+button.primary,.btn.primary,.btn.gold,.btn-gold,.lg-btn,.launch-btn,.btn-restart,.notice-btn,
+form .btn#submit-btn,.tab.active,.tabs .tab.active{
+ color:#03140b!important;background:linear-gradient(120deg,#8dffc1,#27e58a 58%,#12bd70)!important;
+ border-color:#8dffc1!important;box-shadow:0 8px 25px rgba(39,229,138,.2)!important
+}
+button.danger,.btn-danger,.btn-delete,.btn-stop,.btn.danger,.delete,.remove{
+ color:#fff0f1!important;background:linear-gradient(130deg,#ff7180,#e52e48)!important;border-color:#ff7180!important
+}
+input,select,textarea{
+ background:#071a12!important;color:#f2fff7!important;border-color:rgba(109,255,177,.2)!important
+}
+input::placeholder,textarea::placeholder{color:#789487!important}
+input:focus,select:focus,textarea:focus{border-color:#27e58a!important;box-shadow:0 0 0 3px rgba(39,229,138,.13)!important;outline:none}
+h1,h2,h3,h4,strong,b{color:#f2fff7}
+small,.muted,.dim,.subtitle,.description{color:#a6c1b1}
+.badge,.status,.tag,.eyebrow,.tagline{color:#8dffc1}
+.err,.error,.danger-text,.text-danger{color:#ff7180!important}
+.success,.success-text,.text-success{color:#5dffa8!important}
+hr,.divider{border-color:rgba(109,255,177,.14)!important}
+img{max-width:100%}
+@media(max-width:700px){.wrap,.container{padding-left:14px!important;padding-right:14px!important}.card,.panel,.box{border-radius:17px!important}}
+
 </style></head><body><main class="wrap">
 <header class="top"><div class="brand"><img class="logo" src="https://iili.io/oTgpGUu.jpg"><div><b>BAYZID 777</b><small>Personal API Integration Center</small></div></div><a class="btn" href="/dashboard"><i class="fa-solid fa-arrow-left"></i> Dashboard</a></header>
 <section class="hero"><div class="eyebrow">Developer tools · Personal access</div><h1>Your account. Your API.</h1><p>Connect your BAYZID 777 account to your own website, application or Telegram bot. Every API key is private to your account. Requests cannot read or control another user's bots, teams or credits.</p></section>
