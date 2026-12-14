@@ -638,6 +638,35 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom))!important}
 #squad-modal .modal,#details-modal .modal{background:linear-gradient(150deg,#16452f,#092117)!important;color:#f2fff7!important}
 @media(max-width:380px){.nav.bayzid-bottom-nav{gap:4px!important;padding-left:7px!important;padding-right:7px!important}.nav.bayzid-bottom-nav .nav-btn{font-size:8px!important}.nav.bayzid-bottom-nav .nav-btn i{font-size:15px!important}}
 
+
+/* === GLOBAL READABILITY SAFETY NET: no pale surfaces with pale text === */
+:root{color-scheme:dark}
+.card,.card *,.buy-banner,.buy-banner *,.modal,.modal *,.notice-modal,.notice-modal *,
+.launch-modal-box,.launch-modal-box *,.avatar-menu,.avatar-menu *,.rei-pop-card,.rei-pop-card *,
+.squad-modal,.squad-modal *,.guild-card,.guild-card *{text-shadow:none}
+.card:not(.guild-card),.buy-banner,.modal,.notice-modal,.launch-modal-box,.rei-pop-card,
+.avatar-menu,.squad-toolbar,.clan-hero,.clan-map-wrap,.glory-chart-card,.map-clan-box,
+.gcc-kpi,.gcc-svg-box,.empty-groups .box,.tx-row,.account-row,.bot-row{
+ background-color:#0d2419!important;color:#f2fff7!important;border-color:rgba(109,255,177,.2)!important
+}
+.card :is(h1,h2,h3,h4,.title,.card-title,.bb-title,.ch-title,.acc-name,.tx-title,.label,.value),
+.modal :is(h1,h2,h3,h4,label,strong,b),.notice-modal :is(h1,h2,h3,h4,strong,b),
+.launch-modal-box :is(h1,h2,h3,h4,strong,b){color:#f2fff7!important}
+.card :is(p,small,.muted,.dim,.subtitle,.description,.hint,.desc,.tx-time,.sub),
+.modal :is(p,small,.muted,.dim),.notice-modal p,.launch-modal-box .lm-sub{color:#b6d0c0!important}
+.card :is(input,select,textarea),.modal :is(input,select,textarea),
+.notice-modal :is(input,select,textarea),.launch-modal-box :is(input,select,textarea){
+ background:#06170f!important;color:#f2fff7!important;border-color:rgba(141,255,193,.24)!important
+}
+.card :is(input,select,textarea)::placeholder,.modal :is(input,select,textarea)::placeholder{color:#789487!important}
+.card :is(table,thead,tbody,tr,td,th),.modal :is(table,thead,tbody,tr,td,th){color:#e9fff1!important;border-color:rgba(141,255,193,.15)!important}
+.card :is(.white,.text-white,.text-dark,.text-black),.modal :is(.white,.text-white,.text-dark,.text-black){color:#eafff2!important}
+.card :is(.bg-white,.bg-light,.light-bg),.modal :is(.bg-white,.bg-light,.light-bg){background:#123a29!important;color:#f2fff7!important}
+.card :is(.badge,.tag,.chip,.pill){background:rgba(39,229,138,.15)!important;color:#a8ffd0!important;border-color:rgba(39,229,138,.28)!important}
+.card .danger,.modal .danger,.text-danger{color:#ff8794!important}
+.card .success,.modal .success,.text-success{color:#70ffae!important}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #8dffc1!important;outline-offset:2px}
+
 </style>
 </head>
 <body>
