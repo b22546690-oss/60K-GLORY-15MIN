@@ -330,7 +330,7 @@ button.adm-chip-btn.danger{background:#fee2e2!important;color:#b91c1c!important;
 
     <div class="admin-intro"><div><div class="intro-kicker">BAYZID 777 · ADMINISTRATION</div><div class="intro-title">Welcome to your control room</div><div class="intro-copy">Manage users, credits, proxies, engine tuning, and launches from one place.</div></div><div class="admin-tools"><input id="admin-search" class="admin-search" type="search" placeholder="Search users, coupons, history…" aria-label="Search admin records"><button class="btn btn-gold" id="refresh-admin" type="button" onclick="manualRefreshAdmin()"><i class="fa-solid fa-rotate"></i> Refresh data</button></div></div>
 
-    <nav class="admin-nav" aria-label="Admin sections"><a class="active" href="#overview"><i class="fa-solid fa-chart-pie"></i>Overview</a><a id="nav-owner-link" href="#owner-signup-card" style="display:none"><i class="fa-solid fa-crown"></i>Owner Limits</a><a href="#squads"><i class="fa-solid fa-server"></i>Live Squads</a><a href="#proxies"><i class="fa-solid fa-network-wired"></i>Proxies</a><a href="#logs"><i class="fa-solid fa-terminal"></i>Live Logs</a><a href="#tools"><i class="fa-solid fa-wand-magic-sparkles"></i>Quick tools</a><a href="#engine"><i class="fa-solid fa-sliders"></i>Engine</a><a href="#coupons"><i class="fa-solid fa-ticket"></i>Coupons</a><a href="#users"><i class="fa-solid fa-users"></i>Users</a><a href="#history"><i class="fa-solid fa-clock-rotate-left"></i>History</a></nav>
+    <nav class="admin-nav" aria-label="Admin sections"><a class="active" href="#overview"><i class="fa-solid fa-chart-pie"></i>Overview</a><a id="nav-owner-link" href="#owner-signup-card" style="display:none"><i class="fa-solid fa-crown"></i>Owner Limits</a><a href="#squads"><i class="fa-solid fa-server"></i>Live Squads</a><a href="#proxies"><i class="fa-solid fa-network-wired"></i>Proxies</a><a href="#logs"><i class="fa-solid fa-terminal"></i>Live Logs</a><a href="#tools"><i class="fa-solid fa-wand-magic-sparkles"></i>Quick tools</a><a href="#engine"><i class="fa-solid fa-sliders"></i>Engine</a><a href="#payments"><i class="fa-solid fa-wallet"></i>Payments</a><a href="#coupons"><i class="fa-solid fa-ticket"></i>Coupons</a><a href="#users"><i class="fa-solid fa-users"></i>Users</a><a href="#history"><i class="fa-solid fa-clock-rotate-left"></i>History</a></nav>
 
     <div class="adm-bulk-bar">
         <button class="adm-chip-btn gold" type="button" onclick="bulkAction('sync_guilds')"><i class="fa-solid fa-arrows-rotate"></i>Sync All Guilds</button>
@@ -413,6 +413,23 @@ button.adm-chip-btn.danger{background:#fee2e2!important;color:#b91c1c!important;
     </div>
 
     <div class="grid" id="tools">
+        <div class="card" id="payments">
+            <div class="card-head"><div class="card-ic"><i class="fa-solid fa-wallet"></i></div><div class="card-title">Payment Gateway & Credit Pricing</div></div>
+            <div class="card-body">
+                <div class="info"><i class="fa-solid fa-shield-halved"></i><div>Brand API Key is stored server-side and never shown to users. Leave the key blank to keep the saved key.</div></div>
+                <div class="field"><label>Brand API Key</label><input id="pay-brand-key" type="password" autocomplete="new-password" placeholder="Enter / replace Brand API Key"></div>
+                <div class="eng-grid">
+                    <div class="field"><label>bKash Payment Number</label><input id="pay-bkash" type="text" placeholder="01XXXXXXXXX"></div>
+                    <div class="field"><label>Nagad Payment Number</label><input id="pay-nagad" type="text" placeholder="01XXXXXXXXX"></div>
+                    <div class="field"><label>Price per 1 Credit (BDT)</label><input id="pay-unit-price" type="number" min="1" value="10"></div>
+                    <div class="field"><label>Gateway Status (1=On, 0=Off)</label><input id="pay-enabled" type="number" min="0" max="1" value="1"></div>
+                </div>
+                <div class="field"><label>Special Packages (one per line: Amount=Credits)</label><textarea id="pay-packages" placeholder="50=5&#10;100=12&#10;200=25"></textarea></div>
+                <div class="info"><i class="fa-solid fa-circle-info"></i><div>Example: 100=12 means ৳100 adds 12 credits. Otherwise users can pay exact multiples of the per-credit price.</div></div>
+                <button class="btn btn-emerald" type="button" style="width:100%;justify-content:center" onclick="savePaymentSettings()"><i class="fa-solid fa-floppy-disk"></i> Save Payment Settings</button>
+                <div id="pay-settings-msg" class="msg"></div>
+            </div>
+        </div>
         <div class="card" id="notices">
             <div class="card-head"><div class="card-ic"><i class="fa-solid fa-bullhorn"></i></div><div class="card-title">Create Notice (Site-wide)</div></div>
             <div class="card-body">
@@ -698,7 +715,7 @@ function showAdminContent(){
 }
 
 async function refreshAll(){
-    loadStats(); loadSquads(); loadProxies(); loadLogs(); loadEngineSettings(); loadCoupons(); loadUsers(); loadNotices(); loadHistory();
+    loadStats(); loadSquads(); loadProxies(); loadLogs(); loadEngineSettings(); loadCoupons(); loadUsers(); loadNotices(); loadHistory(); loadPaymentSettings();
     if(_isOwner) loadOwnerSignupCredits();
 }
 
@@ -843,6 +860,42 @@ async function saveEngineSettings(){
         if(d.ok){ msg.className="msg ok"; msg.innerText="Settings saved & applied live!"; toast("Engine settings saved", "success"); }
         else { msg.className="msg err"; msg.innerText=d.error||"Failed"; }
     }catch(e){ toast("Network error", "error"); }
+}
+
+async function loadPaymentSettings(){
+    try{
+        const r=await fetch("/api/admin/settings"); const d=await r.json(); if(!d.ok)return;
+        const set=(id,v)=>{const e=document.getElementById(id);if(e&&document.activeElement!==e)e.value=v;};
+        set("pay-bkash",d.bkash_number||""); set("pay-nagad",d.nagad_number||"");
+        set("pay-unit-price",d.credit_price||10); set("pay-enabled",d.payment_enabled?1:0);
+        set("pay-packages",(d.payment_packages||[]).map(x=>x.amount+"="+x.credits).join("\n"));
+        const key=document.getElementById("pay-brand-key");
+        if(key&&document.activeElement!==key)key.placeholder=d.has_brand_api_key?"API Key saved (enter new key to replace)":"Brand API Key not configured";
+    }catch(e){}
+}
+async function savePaymentSettings(){
+    const msg=document.getElementById("pay-settings-msg"); msg.className="msg";
+    const packages=[];
+    const raw=document.getElementById("pay-packages").value.trim();
+    for(const line of raw.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean)){
+        const m=line.match(/^(\d+)\s*=\s*(\d+)$/);
+        if(!m){msg.className="msg err";msg.innerText="Invalid package: "+line+" (use Amount=Credits)";return;}
+        packages.push({amount:Number(m[1]),credits:Number(m[2])});
+    }
+    const payload={
+        brand_api_key:document.getElementById("pay-brand-key").value.trim(),
+        bkash_number:document.getElementById("pay-bkash").value.trim(),
+        nagad_number:document.getElementById("pay-nagad").value.trim(),
+        credit_price:Number(document.getElementById("pay-unit-price").value||0),
+        payment_enabled:document.getElementById("pay-enabled").value==="1",
+        payment_packages:packages
+    };
+    try{
+        const r=await fetch("/api/admin/settings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+        const d=await r.json();
+        if(d.ok){msg.className="msg ok";msg.innerText="Payment settings saved.";document.getElementById("pay-brand-key").value="";loadPaymentSettings();toast("Payment settings saved","success");}
+        else{msg.className="msg err";msg.innerText=d.error||"Save failed";}
+    }catch(e){msg.className="msg err";msg.innerText="Network error";}
 }
 
 async function createNotice(){
