@@ -215,6 +215,19 @@ hr,.divider{border-color:rgba(109,255,177,.14)!important}
 img{max-width:100%}
 @media(max-width:700px){.wrap,.container{padding-left:14px!important;padding-right:14px!important}.card,.panel,.box{border-radius:17px!important}}
 
+
+/* === LOGIN / REGISTER SPACING REPAIR === */
+body{padding:clamp(16px,4vw,28px)!important}
+body>.card{display:flex;flex-direction:column;gap:17px!important;margin:0 auto!important}
+body>.card>*{min-width:0}
+body>.card .logo-row{margin:0 0 2px!important;gap:13px!important}
+body>.card .tabs{margin:0!important}
+body>.card form{display:flex;flex-direction:column;gap:13px!important}
+body>.card form .field{margin:0!important;gap:8px!important}
+body>.card form .btn{margin:2px 0 0!important}
+body>.card .foot{margin:2px 0 0!important}
+@media(max-width:600px){body>.card{gap:15px!important;padding:22px 18px!important}body>.card form{gap:12px!important}}
+
 </style>
 </head>
 <body>
