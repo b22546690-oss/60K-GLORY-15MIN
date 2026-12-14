@@ -87,6 +87,8 @@ from guest_generator import (
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 WEB_HOST = "0.0.0.0"
 WEB_PORT = int(os.environ.get("PORT", 20000))
+# External API key is configured only in Railway Variables.
+CONTROL_API_KEY = os.environ.get("CONTROL_API_KEY", "").strip()
 
 ACCOUNTS_FILE = os.path.join(CURRENT_DIR, "accounts.json")
 DATA_ACCOUNTS_FILE = os.path.join(CURRENT_DIR, "data", "accounts.json")
@@ -4747,6 +4749,129 @@ async def _housekeeping_loop():
             pass
 
 
+
+# ==================== EXTERNAL CONTROL API ====================
+def _external_api_authorized(request) -> bool:
+    configured = str(os.environ.get("CONTROL_API_KEY", "")).strip()
+    supplied = str(request.headers.get("X-API-Key", "")).strip()
+    if not supplied:
+        auth = str(request.headers.get("Authorization", "")).strip()
+        if auth.lower().startswith("bearer "):
+            supplied = auth[7:].strip()
+    return bool(configured and supplied and hmac.compare_digest(configured, supplied))
+
+
+def _external_api_guard(request):
+    if not str(os.environ.get("CONTROL_API_KEY", "")).strip():
+        return aiohttp.web.json_response(
+            {"ok": False, "error": "API is not configured. Set CONTROL_API_KEY in Railway Variables."},
+            status=503,
+        )
+    if not _external_api_authorized(request):
+        return aiohttp.web.json_response({"ok": False, "error": "Invalid or missing API key"}, status=401)
+    return None
+
+
+async def external_api_status(request):
+    denied = _external_api_guard(request)
+    if denied:
+        return denied
+    accounts = list(bot_state.accounts.values())
+    return aiohttp.web.json_response({
+        "ok": True,
+        "service": "BAYZID777",
+        "uptime_seconds": max(0, int(time.time() - bot_state.start_time)),
+        "accounts_total": len(accounts),
+        "accounts_online": sum(1 for a in accounts if str(a.get("status", "")).upper() in ("ONLINE", "IN_MATCH", "SEARCHING", "IN_TEAM")),
+        "accounts_paused": sum(1 for a in accounts if bot_state.is_paused(str(a.get("uid", "")))),
+        "workers_running": sum(1 for t in bot_state.account_workers.values() if t and not t.done()),
+        "matches_started": int(bot_state.matches_started),
+        "matches_completed": int(bot_state.total_matches),
+        "glory": int(_load_glory()),
+        "timestamp": int(time.time()),
+    })
+
+
+async def external_api_accounts(request):
+    denied = _external_api_guard(request)
+    if denied:
+        return denied
+    rows = []
+    for uid, a in list(bot_state.accounts.items()):
+        rows.append({
+            "uid": str(uid),
+            "nickname": str(a.get("nickname") or ""),
+            "region": str(a.get("region") or ""),
+            "status": str(a.get("status") or "UNKNOWN"),
+            "paused": bool(bot_state.is_paused(str(uid))),
+            "matches": int(a.get("matches", 0) or 0),
+            "level": int(a.get("level", 0) or 0),
+            "updated_at": int(a.get("updated_at", 0) or 0),
+        })
+    return aiohttp.web.json_response({"ok": True, "count": len(rows), "accounts": rows})
+
+
+async def external_api_teams(request):
+    denied = _external_api_guard(request)
+    if denied:
+        return denied
+    rows = []
+    for t in load_all_team_files():
+        rows.append({
+            "group_id": str(t.get("group_id") or t.get("clan_id") or ""),
+            "clan_id": str(t.get("clan_id") or ""),
+            "region": str(t.get("region") or "BD"),
+            "account_count": len(t.get("accounts") or []),
+            "owner": str(t.get("owner_username") or ""),
+        })
+    return aiohttp.web.json_response({"ok": True, "count": len(rows), "teams": rows})
+
+
+async def external_api_logs(request):
+    denied = _external_api_guard(request)
+    if denied:
+        return denied
+    try:
+        limit = max(1, min(200, int(request.query.get("limit", "50"))))
+    except (TypeError, ValueError):
+        limit = 50
+    return aiohttp.web.json_response({"ok": True, "logs": list(bot_state.logs[-limit:])})
+
+
+async def external_api_account_pause(request):
+    denied = _external_api_guard(request)
+    if denied:
+        return denied
+    uid = str(request.match_info.get("uid") or "").strip()
+    if not uid or len(uid) > 80:
+        return aiohttp.web.json_response({"ok": False, "error": "Valid account UID required"}, status=400)
+    if uid not in bot_state.accounts and bot_state._resolve_uid(uid) not in bot_state.accounts:
+        return aiohttp.web.json_response({"ok": False, "error": "Account not found"}, status=404)
+    state = request.match_info.get("state")
+    paused = state == "pause"
+    bot_state.toggle_pause(uid, paused)
+    bot_state.log(f"[EXTERNAL API] Account {uid} {'paused' if paused else 'resumed'}", "warning" if paused else "info")
+    return aiohttp.web.json_response({"ok": True, "uid": uid, "paused": paused})
+
+
+async def external_api_bulk_pause(request):
+    denied = _external_api_guard(request)
+    if denied:
+        return denied
+    state = request.match_info.get("state")
+    paused = state == "pause"
+    affected = 0
+    for uid in list(bot_state.accounts.keys()):
+        bot_state.toggle_pause(uid, paused)
+        affected += 1
+    bot_state.log(f"[EXTERNAL API] Bulk {'pause' if paused else 'resume'}: {affected} accounts", "warning" if paused else "info")
+    return aiohttp.web.json_response({"ok": True, "paused": paused, "affected": affected})
+
+
+async def serve_api_control(request):
+    return aiohttp.web.FileResponse(os.path.join(CURRENT_DIR, "api_control.html"))
+
+
 # ==================== WEB APPLICATION INITIALIZATION ====================
 def create_web_app() -> aiohttp.web.Application:
     app = aiohttp.web.Application()
@@ -4761,6 +4886,15 @@ def create_web_app() -> aiohttp.web.Application:
 
     if os.path.exists(ASSETS_DIR):
         app.router.add_static("/assets/", ASSETS_DIR, name="assets")
+
+    app.router.add_get("/api-control", serve_api_control)
+    app.router.add_get("/api-control/", serve_api_control)
+    app.router.add_get("/external-api/v1/status", external_api_status)
+    app.router.add_get("/external-api/v1/accounts", external_api_accounts)
+    app.router.add_get("/external-api/v1/teams", external_api_teams)
+    app.router.add_get("/external-api/v1/logs", external_api_logs)
+    app.router.add_post("/external-api/v1/accounts/{uid}/{state:pause|resume}", external_api_account_pause)
+    app.router.add_post("/external-api/v1/bulk/{state:pause|resume}", external_api_bulk_pause)
 
     app.router.add_get("/api/ping", api_ping)
     app.router.add_get("/api/stats", api_stats)
