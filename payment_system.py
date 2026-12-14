@@ -30,7 +30,7 @@ async def verify_transaction(order, trx_id, brand_key):
         return False, "Invalid provider response"
     nested = data.get("data") if isinstance(data.get("data"), dict) else {}
     status = str(data.get("status") or nested.get("status") or "").lower()
-    ok = data.get("success") is True or data.get("verified") is True or nested.get("verified") is True or status in ("success", "verified", "approved", "completed")
+    ok = data.get("success") is True or data.get("ok") is True or data.get("verified") is True or nested.get("success") is True or nested.get("ok") is True or nested.get("verified") is True or status in ("success", "verified", "approved", "completed")
     if not ok:
         return False, str(data.get("message") or data.get("error") or "Transaction not verified")
     return True, data
