@@ -584,6 +584,60 @@ hr,.divider{border-color:rgba(109,255,177,.14)!important}
 img{max-width:100%}
 @media(max-width:700px){.wrap,.container{padding-left:14px!important;padding-right:14px!important}.card,.panel,.box{border-radius:17px!important}}
 
+
+/* === BAYZID 777 MOBILE NAV + CONTRAST + MODAL PATCH === */
+.nav.bayzid-bottom-nav{
+ position:fixed!important;left:50%!important;transform:translateX(-50%)!important;
+ bottom:0!important;width:min(100%,620px)!important;min-height:76px!important;
+ padding:8px 12px calc(8px + env(safe-area-inset-bottom))!important;
+ display:grid!important;grid-template-columns:1fr 1fr 1.22fr 1fr 1fr!important;
+ gap:7px!important;background:rgba(5,22,15,.97)!important;
+ border:1px solid rgba(93,255,168,.2)!important;border-bottom:0!important;
+ border-radius:20px 20px 0 0!important;box-shadow:0 -12px 38px rgba(0,0,0,.48)!important;
+ z-index:9999!important;
+}
+.nav.bayzid-bottom-nav .nav-btn{
+ min-width:0!important;min-height:52px!important;padding:7px 3px!important;
+ border:1px solid transparent!important;border-radius:14px!important;
+ background:rgba(14,43,29,.72)!important;color:#a9c9b6!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;
+ justify-content:center!important;gap:5px!important;font-size:9px!important;
+ font-weight:800!important;letter-spacing:.2px!important;white-space:nowrap!important;
+}
+.nav.bayzid-bottom-nav .nav-btn i{font-size:17px!important}
+.nav.bayzid-bottom-nav .nav-btn.active:not(.nav-home){background:rgba(39,229,138,.15)!important;color:#8dffc1!important;border-color:rgba(39,229,138,.3)!important}
+.nav.bayzid-bottom-nav .nav-btn.nav-home{
+ min-height:64px!important;margin-top:-18px!important;border-radius:18px!important;
+ background:linear-gradient(145deg,#8dffc1,#27e58a 58%,#12bd70)!important;
+ color:#052114!important;border:1px solid #a8ffd0!important;
+ box-shadow:0 8px 25px rgba(39,229,138,.32)!important;
+ transform:translateY(-1px) scale(1.04)!important;font-size:10px!important;
+}
+.nav.bayzid-bottom-nav .nav-btn.nav-home i{font-size:23px!important}
+.nav.bayzid-bottom-nav .nav-btn.nav-home.active{box-shadow:0 0 0 3px rgba(39,229,138,.14),0 10px 28px rgba(39,229,138,.38)!important}
+body{padding-bottom:calc(100px + env(safe-area-inset-bottom))!important}
+.card:not(.guild-card),.guild-card,.buy-banner,.clan-hero,.clan-map-wrap,.glory-chart-card,.squad-toolbar,.map-clan-box,.map-grp-node,.gcc-kpi,.gcc-svg-box,.modal,.notice-modal,.launch-modal-box,.premium-load .launch-modal-box{
+ background:linear-gradient(150deg,#123a29 0%,#0b2419 100%)!important;
+ color:#f2fff7!important;border-color:rgba(109,255,177,.22)!important;
+ box-shadow:0 14px 38px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.045)!important;
+}
+.card-title,.bb-title,.ch-title,.gc-sq-id,.gcc-title,.notice-title,.modal-head h3,
+.notice-modal .notice-title,.notice-modal .notice-msg,.launch-modal-box,.launch-modal-box *{color:#f2fff7!important}
+.field input,.field select,.sq-search,.input,.map-clan-box,.gcc-kpi{background:#06170f!important;color:#f2fff7!important}
+.field label,.launch-caption,.launch-footer .lf-note,.tx-time,.gcc-kpi .l,.ch-slogan{color:#b5d0c0!important}
+.notice-modal-bg{z-index:10050!important;background:rgba(0,8,5,.88)!important;padding:18px!important}
+.notice-modal{width:min(100%,440px)!important;max-height:calc(100dvh - 36px)!important;overflow:auto!important;
+ background:linear-gradient(150deg,#16452f,#092117)!important;border:1px solid rgba(141,255,193,.48)!important;
+ box-shadow:0 24px 80px rgba(0,0,0,.72),0 0 35px rgba(39,229,138,.12)!important}
+.notice-check{background:rgba(39,229,138,.16)!important;border:1px solid #27e58a!important;color:#8dffc1!important}
+.notice-msg{color:#d3e9dc!important;font-size:13px!important;line-height:1.75!important}
+.notice-btn{background:linear-gradient(120deg,#8dffc1,#27e58a)!important;color:#052114!important;font-weight:900!important;border-radius:12px!important}
+.notice-x{background:#0b2419!important;color:#d9f8e6!important;border-color:rgba(141,255,193,.28)!important}
+.lm-result-btn{margin-top:9px!important;background:linear-gradient(120deg,#8dffc1,#27e58a)!important;color:#052114!important;border:1px solid #a8ffd0!important}
+.lm-result-btn[hidden]{display:none!important}
+#squad-modal .modal,#details-modal .modal{background:linear-gradient(150deg,#16452f,#092117)!important;color:#f2fff7!important}
+@media(max-width:380px){.nav.bayzid-bottom-nav{gap:4px!important;padding-left:7px!important;padding-right:7px!important}.nav.bayzid-bottom-nav .nav-btn{font-size:8px!important}.nav.bayzid-bottom-nav .nav-btn i{font-size:15px!important}}
+
 </style>
 </head>
 <body>
@@ -790,12 +844,12 @@ curl_close($ch);</pre>
 </div>
 
 <!-- Bottom nav -->
-<nav class="nav">
-    <button class="nav-btn active" data-tab="home" onclick="switchTab('home',this)"><i class="fa-solid fa-house"></i>Home</button>
-    <button class="nav-btn" data-tab="coupons" onclick="switchTab('coupons',this)"><i class="fa-solid fa-ticket"></i>Credits</button>
-    <button class="nav-btn" data-tab="history" onclick="switchTab('history',this)"><i class="fa-solid fa-chart-line"></i>Activity</button>
-    <button class="nav-btn" onclick="location.href='/api-docs'"><i class="fa-solid fa-code"></i>API</button>
-    <button class="nav-btn" data-tab="account" onclick="switchTab('account',this)"><i class="fa-solid fa-user-circle"></i>Profile</button>
+<nav class="nav bayzid-bottom-nav" aria-label="Main navigation">
+    <button class="nav-btn" data-tab="coupons" onclick="switchTab('coupons',this)"><i class="fa-solid fa-wallet"></i><span>Credits</span></button>
+    <button class="nav-btn" data-tab="history" onclick="switchTab('history',this)"><i class="fa-solid fa-clock-rotate-left"></i><span>Activity</span></button>
+    <button class="nav-btn nav-home active" data-tab="home" onclick="switchTab('home',this)"><i class="fa-solid fa-house"></i><span>HOME</span></button>
+    <button class="nav-btn" onclick="location.href='/api-docs'"><i class="fa-solid fa-code"></i><span>API</span></button>
+    <button class="nav-btn" data-tab="account" onclick="switchTab('account',this)"><i class="fa-solid fa-user"></i><span>Profile</span></button>
 </nav>
 
 <!-- Squad Info Modal -->
@@ -896,6 +950,7 @@ curl_close($ch);</pre>
             <div class="lm-live-line"><span class="lm-spin-sm" id="lm-spin"></span><span id="lm-live-msg">Live · connecting guest generator…</span></div>
         </div>
         <button class="lm-foot-btn" type="button" id="lm-foot-btn" disabled>Launching...</button>
+        <button class="lm-foot-btn lm-result-btn" type="button" id="lm-result-btn" onclick="openLatestGeneratedSquad()" hidden><i class="fa-solid fa-eye"></i> View &amp; Copy Generated Accounts</button>
     </div>
 </div>
 
@@ -1778,6 +1833,17 @@ let _launchTimerInt = null;
 let _launchPollInt = null;
 let _launchStartedAt = 0;
 
+async function openLatestGeneratedSquad(){
+    const btn=document.getElementById("lm-result-btn");
+    let clan="";
+    try{clan=localStorage.getItem("bayzid777_latest_generated_clan")||"";}catch(_){}
+    if(!clan){toast("No saved generated group found","error");return;}
+    if(!currentClans.length) await loadBots();
+    const team=currentClans.find(t=>String(t.clan_id||t.guild_id||"")===clan);
+    if(!team){toast("Generated squad is still syncing. Refresh and try again.","info");return;}
+    closeLaunchModal();
+    await showSquadInfo(String(team.group_id||clan),clan);
+}
 function closeLaunchModal(){
     if(_launchTimerInt){ clearInterval(_launchTimerInt); _launchTimerInt = null; }
     if(_launchPollInt){ clearInterval(_launchPollInt); _launchPollInt = null; }
@@ -1884,12 +1950,15 @@ async function launchGroup(){
                         document.getElementById("lm-l2").className = "lm-line done";
                         document.getElementById("lm-bar-fill").style.width = "100%";
                         document.getElementById("lm-foot-btn").innerText = "Group Ready ✓";
+                        const resultBtn = document.getElementById("lm-result-btn");
+                        if(resultBtn) resultBtn.hidden = false;
+                        try{ localStorage.setItem("bayzid777_latest_generated_clan", String(clan)); }catch(_){} 
                         if(Number(meta.refunded || 0) > 0){
                             toast(`Partial launch: ${meta.refunded} unused credit(s) refunded`, "info");
                         }
                         await loadMe();
                         loadBots();
-                        setTimeout(closeLaunchModal, 1100);
+                        // Keep the completed result available until the user closes it.
                     }
                 }
             }catch(_){}
