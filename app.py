@@ -62,6 +62,7 @@ from Crypto.Cipher import AES
 from Crypto.Util.Padding import pad, unpad
 import httpx
 from firebase_store import load_json as firebase_load_json, save_json as firebase_save_json
+from payment_system import verify_transaction
 from protobuf_decoder.protobuf_decoder import Parser
 
 import REIFF_pb2
