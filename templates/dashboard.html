@@ -553,6 +553,7 @@ button:active,.btn:active{transform:scale(.98)}
     <div style="padding:8px 14px;font-size:10px;color:#9ca396;text-transform:uppercase;letter-spacing:1px;font-weight:800" id="avatar-uname">@user</div>
     <button id="menu-admin-btn" style="display:none" onclick="location.href='/admin-panel'"><i class="fa-solid fa-shield-halved"></i>Admin Panel</button>
     <button onclick="switchTab('account', document.querySelector('[data-tab=&quot;account&quot;]')); closeAvatarMenu();"><i class="fa-solid fa-gear"></i>Account Settings</button>
+    <button onclick="switchTab('account', document.querySelector('[data-tab=&quot;account&quot;]')); closeAvatarMenu(); setTimeout(()=>document.getElementById('user-api-card')?.scrollIntoView({behavior:'smooth',block:'start'}),150);"><i class="fa-solid fa-code"></i>API</button>
     <button class="danger" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i>Logout</button>
 </div>
 
