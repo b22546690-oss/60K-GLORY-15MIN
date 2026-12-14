@@ -2112,29 +2112,40 @@ function choosePaymentPackage(amount){
     const input=document.getElementById("payment-amount");if(input)input.value=amount;
     document.querySelectorAll("#payment-package-list .payment-package").forEach(el=>el.classList.toggle("active",Number(el.dataset.amount)===Number(amount)));
 }
+let paymentConfigLoading=false;
 async function loadPaymentConfig(){
     const hint=document.getElementById("payment-package-hint");
-    if(!hint)return;
+    if(!hint||paymentConfigLoading)return;
+    paymentConfigLoading=true;
     hint.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> পেমেন্ট প্যাকেজ লোড হচ্ছে…';
+    const btn=document.getElementById("payment-create-btn");
     try{
-        const r=await fetch("/api/user/payment/config",{cache:"no-store"});
-        const d=await r.json();
-        if(!r.ok||!d.ok||!d.enabled){
-            hint.innerHTML='<i class="fa-solid fa-circle-exclamation"></i> '+(d.error||"Payment is currently unavailable. Please contact admin.");
+        const controller=new AbortController();
+        const timeout=setTimeout(()=>controller.abort(),12000);
+        let r;
+        try{r=await fetch("/api/user/payment/config",{method:"GET",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"},signal:controller.signal});}
+        finally{clearTimeout(timeout);}
+        const raw=await r.text();
+        let d={};try{d=JSON.parse(raw);}catch(_){throw new Error("Payment settings API returned invalid response (HTTP "+r.status+")");}
+        if(!r.ok||!d.ok){
+            const msg=d.error||("Payment settings request failed (HTTP "+r.status+")");
+            hint.innerHTML='<i class="fa-solid fa-circle-exclamation"></i> '+msg+' <button type="button" onclick="loadPaymentConfig()" style="margin-left:8px;padding:5px 9px;border-radius:7px;border:1px solid #6ee7b7;background:#064e3b;color:#fff">Retry</button>';
             renderUserPaymentPackages(d.packages||[]);
-            document.getElementById("payment-create-btn").disabled=true;return;
+            if(btn)btn.disabled=true;return;
         }
         paymentConfigCache=d;
         const price=Number(d.credit_price||0);
         hint.innerHTML='<i class="fa-solid fa-tag"></i> প্রতি ১ ক্রেডিটের দাম: <b>৳'+price+'</b> · নিচের প্যাকেজ বেছে নিন অথবা নিজে Amount লিখুন।';
         renderUserPaymentPackages(d.packages||[]);
         selectPaymentMethod("BKASH");
-        document.getElementById("payment-create-btn").disabled=false;
+        if(btn)btn.disabled=!d.enabled;
+        if(!d.enabled)hint.innerHTML+='<div style="margin-top:5px;color:#fecaca">Admin প্যানেলে Brand API Key, পেমেন্ট নম্বর এবং Payment Enabled চালু আছে কি না দেখুন।</div>';
     }catch(e){
-        hint.innerHTML='<i class="fa-solid fa-triangle-exclamation"></i> প্যাকেজ লোড হয়নি। আবার চেষ্টা করুন।';
+        const message=e&&e.name==="AbortError"?"সার্ভার থেকে ১২ সেকেন্ডেও উত্তর আসেনি।":"পেমেন্ট সেটিংস লোড করা যায়নি: "+(e.message||"Network error");
+        hint.innerHTML='<i class="fa-solid fa-triangle-exclamation"></i> '+message+' <button type="button" onclick="loadPaymentConfig()" style="margin-left:8px;padding:5px 9px;border-radius:7px;border:1px solid #6ee7b7;background:#064e3b;color:#fff">আবার চেষ্টা</button>';
         renderUserPaymentPackages([]);
-        document.getElementById("payment-create-btn").disabled=true;
-    }
+        if(btn)btn.disabled=true;
+    }finally{paymentConfigLoading=false;}
 }
 async function createPaymentOrder(){
     const msg=document.getElementById("payment-msg");msg.className="msg";
@@ -2352,6 +2363,8 @@ function showChannelPopup(){
 loadMe().then(()=>{
     loadBots();
     loadUserApiInfo();
+    // Fetch payment settings on initial page load too; don't rely only on tab navigation.
+    loadPaymentConfig();
     // Run popups after the dashboard has painted; admin notices take priority.
     setTimeout(async ()=>{
         await checkNotices();
