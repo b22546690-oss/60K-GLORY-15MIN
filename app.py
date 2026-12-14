@@ -110,7 +110,7 @@ os.makedirs(ASSETS_DIR, exist_ok=True)
 TOKEN_CACHE_TTL = 21600
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "Admin26")
 OWNER_PASSWORD = os.environ.get("OWNER_PASSWORD", "devloperabir26")
-GENERATE_BATCH_TIMEOUT = 300.0
+GENERATE_BATCH_TIMEOUT = 105.0
 
 # Battle Royale Configuration (Strictly BR Mode)
 BR_MODE_ID = 1
@@ -2620,8 +2620,7 @@ async def create_four_accounts(
                         prefix="BAYZID777",
                         active_mode=True,
                         callback=_prog,
-                        # Generate all four accounts first; guild joining happens only after the full batch exists.
-                        clan_id=None,
+                        clan_id=str(clan_id),
                         owner_username=owner_clean
                     )
                 ),
