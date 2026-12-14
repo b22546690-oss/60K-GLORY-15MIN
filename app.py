@@ -3521,35 +3521,34 @@ async def public_api_team_action(request):
         body = {}
     action = str(body.get("action") or "").lower()
     if action not in ("pause", "resume", "restart"):
-        return _api_error("Action must be pause, resume, restart or delete")
-    teams = [t for t in load_all_team_files()
-             if _user_team_filter(t, user, load_users())
-             and str(t.get("group_id") or t.get("clan_id") or "") == group_id]
+        return _api_error("Action must be pause, resume or restart")
+    users = load_users()
+    teams = [
+        team for team in load_all_team_files()
+        if _user_team_filter(team, user, users)
+        and str(team.get("group_id") or team.get("clan_id") or "") == group_id
+    ]
     if not teams:
         return _api_error("Team not found for this API user", 404)
+    allowed_ids = _user_allowed_ids(user)[1]
     affected = 0
-    for team in teams:
-            for account in team.get("accounts", []):
-                uid = str(account.get("uid") or account.get("account_id") or "")
-                if uid not in _user_allowed_ids(user)[1]:
-                    continue
-                worker = bot_state.account_workers.pop(uid, None)
-                if worker:
-                    worker.cancel()
-                bot_state.accounts.pop(uid, None)
-                affected += 1
-        return aiohttp.web.json_response({"ok": True, "action": action, "affected": affected,
-                                          "message": "Team workers stopped; team file cleanup may require dashboard"})
     for team in teams:
         if action in ("pause", "resume"):
             paused = action == "pause"
             for account in team.get("accounts", []):
                 uid = str(account.get("uid") or account.get("account_id") or "")
-                if uid in _user_allowed_ids(user)[1]:
+                if uid and uid in allowed_ids:
                     bot_state.toggle_pause(uid, paused)
                     affected += 1
         else:
-            affected += _restart_team_accounts(team)
+            # Restart only accounts owned by this API-key user.
+            owned_team = dict(team)
+            owned_team["accounts"] = [
+                account for account in team.get("accounts", [])
+                if str(account.get("uid") or account.get("account_id") or "") in allowed_ids
+            ]
+            if owned_team["accounts"]:
+                affected += _restart_team_accounts(owned_team)
     return aiohttp.web.json_response({"ok": True, "action": action, "affected": affected})
 
 
