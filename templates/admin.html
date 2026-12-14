@@ -417,15 +417,15 @@ button.adm-chip-btn.danger{background:#fee2e2!important;color:#b91c1c!important;
             <div class="card-head"><div class="card-ic"><i class="fa-solid fa-wallet"></i></div><div class="card-title">Payment Gateway & Credit Pricing</div></div>
             <div class="card-body">
                 <div class="info"><i class="fa-solid fa-shield-halved"></i><div>Brand API Key is stored server-side and never shown to users. Leave the key blank to keep the saved key.</div></div>
-                <div class="field"><label>Brand API Key</label><input id="pay-brand-key" type="password" autocomplete="new-password" placeholder="Enter / replace Brand API Key"></div>
+                <div class="field"><label>Brand API Key</label><input id="pay-brand-key" type="text" inputmode="text" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Enter / replace Brand API Key"></div>
                 <div class="eng-grid">
                     <div class="field"><label>bKash Payment Number</label><input id="pay-bkash" type="text" placeholder="01XXXXXXXXX"></div>
                     <div class="field"><label>Nagad Payment Number</label><input id="pay-nagad" type="text" placeholder="01XXXXXXXXX"></div>
                     <div class="field"><label>Price per 1 Credit (BDT)</label><input id="pay-unit-price" type="number" min="1" value="10"></div>
                     <div class="field"><label>Gateway Status (1=On, 0=Off)</label><input id="pay-enabled" type="number" min="0" max="1" value="1"></div>
                 </div>
-                <div class="field"><label>Special Packages (one per line: Amount=Credits)</label><textarea id="pay-packages" placeholder="50=5&#10;100=12&#10;200=25"></textarea></div>
-                <div class="info"><i class="fa-solid fa-circle-info"></i><div>Example: 100=12 means ৳100 adds 12 credits. Otherwise users can pay exact multiples of the per-credit price.</div></div>
+                <div class="field"><label>Credit Packages</label><div class="eng-grid" style="grid-template-columns:1fr 1fr;align-items:end"><div class="field" style="margin:0"><label>Amount (৳)</label><input id="pay-package-amount" type="number" min="1" inputmode="numeric" placeholder="100"></div><div class="field" style="margin:0"><label>Credits</label><input id="pay-package-credits" type="number" min="1" inputmode="numeric" placeholder="12"></div></div><button class="btn btn-violet" type="button" style="width:100%;justify-content:center;margin-top:9px" onclick="addPaymentPackage()"><i class="fa-solid fa-plus"></i> Add Package</button><div id="pay-package-list" style="display:grid;gap:8px;margin-top:12px"><div class="empty">No custom packages added</div></div></div>
+                <div class="info"><i class="fa-solid fa-circle-info"></i><div>Enter an amount and the credits users receive, then press Add Package. Users can also pay according to the price per credit.</div></div>
                 <button class="btn btn-emerald" type="button" style="width:100%;justify-content:center" onclick="savePaymentSettings()"><i class="fa-solid fa-floppy-disk"></i> Save Payment Settings</button>
                 <div id="pay-settings-msg" class="msg"></div>
             </div>
@@ -862,26 +862,40 @@ async function saveEngineSettings(){
     }catch(e){ toast("Network error", "error"); }
 }
 
+let paymentSettingsDirty=false;
+let paymentPackagesDraft=[];
+function renderPaymentPackages(){
+    const box=document.getElementById("pay-package-list"); if(!box)return;
+    if(!paymentPackagesDraft.length){box.innerHTML='<div class="empty" style="padding:14px">No custom packages added yet</div>';return;}
+    box.innerHTML=paymentPackagesDraft.map((p,i)=>'<div class="row" style="margin:0;padding:10px 12px"><div><div class="user-name">৳'+Number(p.amount)+' <span style="color:#6ee7b7">→ '+Number(p.credits)+' Credits</span></div><div class="user-meta">Customer pays ৳'+Number(p.amount)+' and receives '+Number(p.credits)+' credits</div></div><button class="adm-sm danger" type="button" onclick="removePaymentPackage('+i+')"><i class="fa-solid fa-trash"></i> Remove</button></div>').join("");
+}
+function addPaymentPackage(){
+    const amount=Number(document.getElementById("pay-package-amount").value),credits=Number(document.getElementById("pay-package-credits").value);
+    const msg=document.getElementById("pay-settings-msg");
+    if(!Number.isInteger(amount)||amount<1||!Number.isInteger(credits)||credits<1){msg.className="msg err";msg.innerText="Enter a valid amount and credit quantity.";return;}
+    if(paymentPackagesDraft.some(p=>Number(p.amount)===amount)){msg.className="msg err";msg.innerText="This amount already has a package. Remove it first to replace.";return;}
+    paymentPackagesDraft.push({amount:amount,credits:credits});paymentPackagesDraft.sort((x,y)=>x.amount-y.amount);paymentSettingsDirty=true;
+    document.getElementById("pay-package-amount").value="";document.getElementById("pay-package-credits").value="";
+    renderPaymentPackages();msg.className="msg ok";msg.innerText="Package added. Press Save Payment Settings to publish it.";
+}
+function removePaymentPackage(index){paymentPackagesDraft.splice(index,1);paymentSettingsDirty=true;renderPaymentPackages();}
 async function loadPaymentSettings(){
+    if(paymentSettingsDirty)return;
     try{
         const r=await fetch("/api/admin/settings"); const d=await r.json(); if(!d.ok)return;
-        const set=(id,v)=>{const e=document.getElementById(id);if(e&&document.activeElement!==e)e.value=v;};
+        const set=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v;};
         set("pay-bkash",d.bkash_number||""); set("pay-nagad",d.nagad_number||"");
         set("pay-unit-price",d.credit_price||10); set("pay-enabled",d.payment_enabled?1:0);
-        set("pay-packages",(d.payment_packages||[]).map(x=>x.amount+"="+x.credits).join("\n"));
+        paymentPackagesDraft=Array.isArray(d.payment_packages)?d.payment_packages.map(x=>({amount:Number(x.amount),credits:Number(x.credits)})):[];
+        renderPaymentPackages();
         const key=document.getElementById("pay-brand-key");
-        if(key&&document.activeElement!==key)key.placeholder=d.has_brand_api_key?"API Key saved (enter new key to replace)":"Brand API Key not configured";
+        if(key)key.placeholder=d.has_brand_api_key?"API Key saved (enter new key to replace)":"Brand API Key not configured";
     }catch(e){}
 }
+["pay-brand-key","pay-bkash","pay-nagad","pay-unit-price","pay-enabled","pay-package-amount","pay-package-credits"].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener("input",()=>{paymentSettingsDirty=true;});});
 async function savePaymentSettings(){
     const msg=document.getElementById("pay-settings-msg"); msg.className="msg";
-    const packages=[];
-    const raw=document.getElementById("pay-packages").value.trim();
-    for(const line of raw.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean)){
-        const m=line.match(/^(\d+)\s*=\s*(\d+)$/);
-        if(!m){msg.className="msg err";msg.innerText="Invalid package: "+line+" (use Amount=Credits)";return;}
-        packages.push({amount:Number(m[1]),credits:Number(m[2])});
-    }
+    const packages=paymentPackagesDraft.map(p=>({amount:Number(p.amount),credits:Number(p.credits)}));
     const payload={
         brand_api_key:document.getElementById("pay-brand-key").value.trim(),
         bkash_number:document.getElementById("pay-bkash").value.trim(),
@@ -893,7 +907,7 @@ async function savePaymentSettings(){
     try{
         const r=await fetch("/api/admin/settings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
         const d=await r.json();
-        if(d.ok){msg.className="msg ok";msg.innerText="Payment settings saved.";document.getElementById("pay-brand-key").value="";loadPaymentSettings();toast("Payment settings saved","success");}
+        if(d.ok){msg.className="msg ok";msg.innerText="Payment settings saved.";document.getElementById("pay-brand-key").value="";paymentSettingsDirty=false;await loadPaymentSettings();toast("Payment settings saved","success");}
         else{msg.className="msg err";msg.innerText=d.error||"Save failed";}
     }catch(e){msg.className="msg err";msg.innerText="Network error";}
 }
