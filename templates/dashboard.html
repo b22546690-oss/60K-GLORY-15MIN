@@ -667,6 +667,40 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom))!important}
 .card .success,.modal .success,.text-success{color:#70ffae!important}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #8dffc1!important;outline-offset:2px}
 
+
+/* FINAL DESIGN OVERRIDE — consistent green/red visual system */
+:root{color-scheme:dark!important;--bg:#07130f!important;--card:#0d2419!important;--line:rgba(109,255,177,.2)!important;--text:#f2fff7!important;--dim:#b6d0c0!important;--muted:#91ad9d!important;--gold:#27e58a!important;--green:#27e58a!important;--red:#ff5263!important}
+html,body{background-color:#07130f!important;color:#f2fff7!important}
+body{background:radial-gradient(ellipse 68% 44% at 14% 4%,rgba(39,229,138,.14),transparent 55%),radial-gradient(ellipse 56% 40% at 88% 12%,rgba(255,82,99,.08),transparent 55%),linear-gradient(155deg,#06110d 0%,#0b1d15 52%,#07130f 100%)!important}
+.topbar{background:linear-gradient(110deg,#123b29 0%,#0b2419 62%,#35151d 100%)!important;border:1px solid rgba(109,255,177,.24)!important;border-bottom:1px solid rgba(255,82,99,.28)!important;border-radius:0 0 18px 18px!important;box-shadow:0 12px 34px rgba(0,0,0,.32)!important;color:#f2fff7!important}
+.tb-brand,.tb-brand span{color:#f2fff7!important}.tb-brand span{color:#8dffc1!important}
+.tb-pill{background:rgba(5,22,15,.62)!important;color:#eafff2!important;border:1px solid rgba(141,255,193,.22)!important}
+.tb-pill i{color:#8dffc1!important}.tb-logo{background:#0d2419!important;border:2px solid #27e58a!important}
+.tb-avatar{background:linear-gradient(135deg,#8dffc1,#27e58a)!important;color:#052114!important;border:1px solid #a8ffd0!important}
+.avatar-menu{background:linear-gradient(150deg,#123a29,#0b2419)!important;border:1px solid rgba(141,255,193,.28)!important;color:#f2fff7!important}
+.avatar-menu button{background:rgba(6,23,15,.65)!important;color:#eafff2!important}.avatar-menu button:hover{background:#18583a!important;color:#fff!important}
+.shell{color:#f2fff7!important}
+.card,.guild-card,.buy-banner,.clan-hero,.clan-map-wrap,.glory-chart-card,.squad-toolbar,.modal,.notice-modal,.launch-modal-box,.gc-bot-tile,.rei-pop-card,.map-clan-box,.map-grp-node,.gcc-kpi,.gcc-svg-box,.empty-groups .box,.tx-row,.account-row,.bot-row{background:linear-gradient(150deg,#123a29 0%,#0b2419 100%)!important;color:#f2fff7!important;border:1px solid rgba(109,255,177,.22)!important;box-shadow:0 14px 38px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.04)!important}
+.card-head,.card-title,.bb-title,.ch-title,.acc-name,.tx-title,.notice-title,.modal-head h3{color:#f2fff7!important}
+.card p,.card small,.bb-sub,.field label,.launch-caption,.launch-step,.ch-slogan,.ch-subid,.empty-groups,.gh-r,.tx-time,.description,.subtitle,.hint,.muted,.dim{color:#b6d0c0!important}
+.card-ic,.bb-ic,.ch-avatar,.empty-groups .box{background:rgba(39,229,138,.13)!important;color:#8dffc1!important;border:1px solid rgba(141,255,193,.2)!important}
+.field input,.field select,.sq-search,.search-input,input,select,textarea{background:#06170f!important;color:#f2fff7!important;border:1px solid rgba(141,255,193,.24)!important}
+.field input::placeholder,.sq-search::placeholder,input::placeholder,textarea::placeholder{color:#789487!important}
+.field select option,select option{background:#0d2419!important;color:#f2fff7!important}
+.launch-steps,.launch-footer{background:#0a2016!important;border-color:rgba(141,255,193,.18)!important;color:#dff5e7!important}
+.launch-step span{background:#123a29!important;color:#eafff2!important;border-color:rgba(141,255,193,.22)!important}
+.launch-step.current{color:#8dffc1!important}.launch-step.current span{background:#27e58a!important;color:#052114!important}
+button,.btn,.sq-mini-btn,.ch-sync-btn{background:linear-gradient(135deg,#123b29,#0c281c)!important;color:#eafff2!important;border:1px solid rgba(141,255,193,.24)!important}
+button.primary,.btn.primary,.launch-btn,.notice-btn,.tab.active,.sq-chip.active{background:linear-gradient(120deg,#8dffc1,#27e58a 58%,#12bd70)!important;color:#052114!important;border-color:#8dffc1!important}
+button.danger,.btn-danger,.btn-delete,.btn-stop,.danger{background:linear-gradient(130deg,#ff7180,#e52e48)!important;color:#fff!important;border-color:#ff7180!important}
+.sq-chip,.pro-badge,.ch-pill,.gh-r .ref,.tx-ic{background:rgba(39,229,138,.14)!important;color:#a8ffd0!important;border-color:rgba(141,255,193,.22)!important}
+.tx-amt.out,.err,.error,.text-danger{color:#ff8794!important}.success,.msg.ok,.text-success{color:#70ffae!important}
+.bg-white,.bg-light,.light-bg,.white-card,[class*="bg-white"],[class*="bg-light"],.card [style*="background:#fff"],.card [style*="background: #fff"],.card [style*="background:white"],.card [style*="background: white"],.modal [style*="background:#fff"],.modal [style*="background: #fff"],.modal [style*="background:white"],.modal [style*="background: white"]{background:#123a29!important;color:#f2fff7!important;border-color:rgba(141,255,193,.2)!important}
+.text-dark,.text-black,[class*="text-dark"],[class*="text-black"]{color:#dff5e7!important}
+.card :is(table,thead,tbody,tr,td,th),.modal :is(table,thead,tbody,tr,td,th){color:#e9fff1!important;border-color:rgba(141,255,193,.15)!important}
+.nav.bayzid-bottom-nav{background:rgba(5,22,15,.97)!important}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #8dffc1!important;outline-offset:2px}
+@media(max-width:600px){.topbar{border-radius:0 0 16px 16px!important}}
 </style>
 </head>
 <body>
