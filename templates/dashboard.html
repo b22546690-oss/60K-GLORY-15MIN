@@ -1788,8 +1788,8 @@ async function showSquadInfo(groupId, clanId){
                     </div>
                     <div class="squad-bot-row"><div class="k">Account ID</div><div class="v">${esc(b.account_id || "—")}</div><button class="squad-copy" type="button" data-copy="${escAttr(b.account_id || "")}" data-label="Account ID" onclick="copySquadValue(this)"><i class="fa-regular fa-copy"></i></button></div>
                     <div class="squad-bot-row"><div class="k">UID</div><div class="v">${esc(b.auth_uid || "—")}</div><button class="squad-copy" type="button" data-copy="${escAttr(b.auth_uid || "")}" data-label="UID" onclick="copySquadValue(this)"><i class="fa-regular fa-copy"></i></button></div>
-                    <div class="squad-bot-row"><div class="k">Password</div><div class="v">${esc(b.password || "—")}</div><button class="squad-copy" type="button" data-copy="${escAttr(b.password || "")}" data-label="Password" onclick="copySquadValue(this)"><i class="fa-regular fa-copy"></i></button></div>
-                    <div class="squad-bot-row"><div class="k">JWT Token</div><div class="v font-mono" style="font-size:10px;word-break:break-all">${esc(tokShort)}</div><button class="squad-copy" type="button" data-copy="${escAttr(tok)}" data-label="JWT Token" onclick="copySquadValue(this)"><i class="fa-regular fa-copy"></i></button></div>
+                    <div class="squad-bot-row"><div class="k">Password</div><div class="v squad-secret" data-secret="${escAttr(b.password || "")}" data-visible="0">••••••••</div><button class="squad-copy" type="button" title="Show / hide password" onclick="toggleSquadSecret(this)"><i class="fa-regular fa-eye"></i></button><button class="squad-copy" type="button" data-copy="${escAttr(b.password || "")}" data-label="Password" onclick="copySquadValue(this)"><i class="fa-regular fa-copy"></i></button></div>
+                    <div class="squad-bot-row"><div class="k">JWT Token</div><div class="v font-mono squad-secret" style="font-size:10px;word-break:break-all" data-secret="${escAttr(tok)}" data-visible="0">••••••••••••</div><button class="squad-copy" type="button" title="Show / hide token" onclick="toggleSquadSecret(this)"><i class="fa-regular fa-eye"></i></button><button class="squad-copy" type="button" data-copy="${escAttr(tok)}" data-label="JWT Token" onclick="copySquadValue(this)"><i class="fa-regular fa-copy"></i></button></div>
                 </div>`;
             }).join("");
         }
@@ -1798,6 +1798,16 @@ async function showSquadInfo(groupId, clanId){
     }catch(e){ toast("Network error", "error"); }
 }
 
+function toggleSquadSecret(button){
+    const row=button.closest(".squad-bot-row");
+    const value=row&&row.querySelector(".squad-secret");
+    if(!value)return;
+    const visible=value.dataset.visible==="1";
+    value.textContent=visible?"••••••••":(value.dataset.secret||"—");
+    value.dataset.visible=visible?"0":"1";
+    button.innerHTML=visible?'<i class="fa-regular fa-eye"></i>':'<i class="fa-regular fa-eye-slash"></i>';
+    button.title=visible?"Show":"Hide";
+}
 async function copySquadValue(button){
     const value=button.dataset.copy||""; let copied=false;
     try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(value);copied=true;}}catch(_){}
