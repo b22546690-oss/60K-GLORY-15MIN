@@ -1753,16 +1753,40 @@ class AccountGenerator:
 
         if proxy_cnt == 0:
             for idx in range(1, target_count + 1):
+                if rate_limited_flag[0] and not cls.last_rate_limited:
+                    break
+                attempt = 0
+                while attempt < 3:
+                    try:
+                        acc = _worker(idx)
+                        if acc:
+                            results.append(acc)
+                            break
+                    except Exception as exc:
+                        errs.append(str(exc)[:120])
+                        break
+
+                    # Respect upstream 429 cooldown, then retry this same slot.
+                    # Never rotate IPs or send requests during the cooldown.
+                    if not cls.last_rate_limited:
+                        break
+                    attempt += 1
+                    remaining = get_cooldown_remaining()
+                    if attempt >= 3 or remaining <= 0:
+                        rate_limited_flag[0] = True
+                        break
+                    _emit(f"[RATE-LIMIT] Garena asked us to wait {remaining}s. Waiting before retry {attempt}/2...")
+                    deadline = time.time() + remaining
+                    while time.time() < deadline:
+                        time.sleep(min(1.0, max(0.1, deadline - time.time())))
+                    cls.last_rate_limited = False
+                    rate_limited_flag[0] = False
+                    cls.last_error = ""
+
                 if rate_limited_flag[0]:
                     break
-                try:
-                    acc = _worker(idx)
-                    if acc:
-                        results.append(acc)
-                except Exception as exc:
-                    errs.append(str(exc)[:120])
 
-            # Non-429 top-up pass even on direct IP so transient login errors don't leave a 3-bot squad
+            # Top up only after ordinary transient failures; a rate-limit stop is never bypassed.
             missing = target_count - len(results)
             if missing > 0 and not rate_limited_flag[0] and not cls.last_rate_limited:
                 _emit(f"[RETRY] Topping up {missing} missing bot(s)...")
