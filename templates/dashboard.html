@@ -1875,25 +1875,30 @@ document.addEventListener("click", e => {
 
 function openBuyCredits(){ window.open("https://t.me/Bayzid_Dev_Pr", "_blank"); }
 function contactTelegram(){ window.open("https://t.me/Bayzid_Dev_Pr", "_blank"); closeNotice(); }
+let activeNoticeId = "";
 function closeNotice(){
-    const t = document.getElementById("notice-title").innerText;
-    dismissedNotices.add(t);
-    try{ localStorage.setItem("shappno_notices", JSON.stringify([...dismissedNotices])); }catch(e){}
+    if(activeNoticeId){
+        dismissedNotices.add(activeNoticeId);
+        try{ localStorage.setItem("bayzid777_dismissed_notice_ids", JSON.stringify([...dismissedNotices])); }catch(e){}
+    }
     const nb = document.getElementById("notice-bg");
     nb.classList.remove("active"); nb.style.display = "none";
+    activeNoticeId = "";
 }
 async function checkNotices(){
-    try{ const stored = localStorage.getItem("shappno_notices"); if(stored) dismissedNotices = new Set(JSON.parse(stored)); }catch(e){}
+    try{ const stored = localStorage.getItem("bayzid777_dismissed_notice_ids"); if(stored) dismissedNotices = new Set(JSON.parse(stored)); }catch(e){}
     try{
-        const r = await fetch("/api/notices"); const d = await r.json();
-        if(!d.ok || !d.notices || d.notices.length === 0) return;
-        const n = d.notices.find(x => !dismissedNotices.has(x.title));
+        const r = await fetch("/api/notices", {cache:"no-store"});
+        const d = await r.json();
+        if(!d.ok || !Array.isArray(d.notices) || d.notices.length === 0) return;
+        const n = d.notices.find(x => !dismissedNotices.has(String(x.id || "")));
         if(!n) return;
-        document.getElementById("notice-title").innerText = n.title;
-        document.getElementById("notice-msg").innerText = n.message;
+        activeNoticeId = String(n.id || "");
+        document.getElementById("notice-title").innerText = n.title || "Important Update";
+        document.getElementById("notice-msg").innerText = n.message || "";
         const nb = document.getElementById("notice-bg");
         nb.style.display = "flex"; nb.classList.add("active");
-    }catch(e){}
+    }catch(e){ console.warn("Notice popup could not load", e); }
 }
 
 function manualRefresh(){ loadBots(); loadMe(); toast("Refreshed", "info"); }
@@ -1933,14 +1938,22 @@ document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState 
 function closeChannelPopup(){
     const el = document.getElementById("channel-join-bg");
     if(el){ el.classList.remove("active"); el.style.display = "none"; }
-    try{ localStorage.setItem("bayzid777_channel_prompted","1"); }catch(e){}
+    try{ sessionStorage.setItem("bayzid777_channel_prompted","1"); }catch(e){}
 }
 function showChannelPopup(){
-    try{ if(localStorage.getItem("bayzid777_channel_prompted")==="1") return; }catch(e){}
+    try{ if(sessionStorage.getItem("bayzid777_channel_prompted")==="1") return; }catch(e){}
     const el = document.getElementById("channel-join-bg");
     if(el){ el.style.display="flex"; el.classList.add("active"); }
 }
-loadMe().then(()=>{ loadBots(); checkNotices(); showChannelPopup(); });
+loadMe().then(()=>{
+    loadBots();
+    // Run popups after the dashboard has painted; admin notices take priority.
+    setTimeout(async ()=>{
+        await checkNotices();
+        const notice = document.getElementById("notice-bg");
+        if(!notice || !notice.classList.contains("active")) showChannelPopup();
+    }, 650);
+});
 </script>
 </body>
 </html>
