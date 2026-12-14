@@ -87,8 +87,6 @@ from guest_generator import (
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 WEB_HOST = "0.0.0.0"
 WEB_PORT = int(os.environ.get("PORT", 20000))
-# External API key is configured only in Railway Variables.
-CONTROL_API_KEY = os.environ.get("CONTROL_API_KEY", "").strip()
 
 ACCOUNTS_FILE = os.path.join(CURRENT_DIR, "accounts.json")
 DATA_ACCOUNTS_FILE = os.path.join(CURRENT_DIR, "data", "accounts.json")
@@ -3267,6 +3265,209 @@ async def api_account_restart(request):
         return aiohttp.web.json_response({"ok": False, "error": str(e)})
 
 
+
+# ==================== PER-USER API KEYS & PUBLIC API ====================
+def _api_key_digest(value: str) -> str:
+    return hashlib.sha256(str(value).encode("utf-8")).hexdigest()
+
+
+def _api_user_from_request(request):
+    supplied = str(request.headers.get("X-API-Key", "")).strip()
+    if not supplied:
+        auth = str(request.headers.get("Authorization", "")).strip()
+        if auth.lower().startswith("bearer "):
+            supplied = auth[7:].strip()
+    if not supplied or len(supplied) < 32:
+        return None
+    digest = _api_key_digest(supplied)
+    for username, record in load_users().items():
+        if not isinstance(record, dict) or record.get("is_admin"):
+            continue
+        saved = str(record.get("api_key_hash") or "")
+        if saved and hmac.compare_digest(saved, digest):
+            return {"username": str(username).lower(), "is_admin": False, "api_auth": True}
+    return None
+
+
+def _api_error(message: str, status: int = 400):
+    return aiohttp.web.json_response({"ok": False, "error": message}, status=status)
+
+
+async def api_user_key_info(request):
+    session = _current_user(request)
+    if not session:
+        return _api_error("Login required", 401)
+    if session.get("is_admin") or session.get("username") in ("__admin__", "__owner__"):
+        return _api_error("API keys are available for user accounts only", 403)
+    user = str(session.get("username") or "").lower()
+    record = load_users().get(user, {})
+    return aiohttp.web.json_response({
+        "ok": True,
+        "enabled": bool(record.get("api_key_hash")),
+        "prefix": str(record.get("api_key_prefix") or ""),
+        "created_at": record.get("api_key_created_at"),
+        "base_url": str(request.scheme) + "://" + str(request.host) + "/public-api/v1",
+    })
+
+
+async def api_user_key_create(request):
+    session = _current_user(request)
+    if not session:
+        return _api_error("Login required", 401)
+    if session.get("is_admin") or session.get("username") in ("__admin__", "__owner__"):
+        return _api_error("API keys are available for user accounts only", 403)
+    username = str(session.get("username") or "").lower()
+    key = "b777_" + secrets.token_urlsafe(40)
+    with _DATA_LOCK:
+        users = load_users()
+        record = users.get(username)
+        if not isinstance(record, dict):
+            return _api_error("User account not found", 404)
+        record["api_key_hash"] = _api_key_digest(key)
+        record["api_key_prefix"] = key[:13]
+        record["api_key_created_at"] = int(time.time())
+        users[username] = record
+        save_users(users)
+    return aiohttp.web.json_response({"ok": True, "api_key": key, "prefix": key[:13], "message": "Copy this key now. It will not be shown again."})
+
+
+async def api_user_key_revoke(request):
+    session = _current_user(request)
+    if not session:
+        return _api_error("Login required", 401)
+    if session.get("is_admin") or session.get("username") in ("__admin__", "__owner__"):
+        return _api_error("API keys are available for user accounts only", 403)
+    username = str(session.get("username") or "").lower()
+    with _DATA_LOCK:
+        users = load_users()
+        record = users.get(username)
+        if not isinstance(record, dict):
+            return _api_error("User account not found", 404)
+        record.pop("api_key_hash", None)
+        record.pop("api_key_prefix", None)
+        record.pop("api_key_created_at", None)
+        users[username] = record
+        save_users(users)
+    return aiohttp.web.json_response({"ok": True, "message": "API key revoked"})
+
+
+async def public_api_me(request):
+    user = _api_user_from_request(request)
+    if not user:
+        return _api_error("Invalid or revoked API key", 401)
+    users = load_users()
+    rec = users.get(user["username"], {})
+    _, allowed_uids, allowed_cids, allowed_gids = _user_allowed_ids(user)
+    return aiohttp.web.json_response({
+        "ok": True, "username": user["username"],
+        "credits": int(rec.get("credits", 0) or 0),
+        "accounts_count": len(allowed_uids),
+        "guilds_count": len(allowed_gids or allowed_cids),
+    })
+
+
+async def public_api_accounts(request):
+    user = _api_user_from_request(request)
+    if not user:
+        return _api_error("Invalid or revoked API key", 401)
+    _, allowed_uids, _, _ = _user_allowed_ids(user)
+    rows, seen = [], set()
+    for uid in allowed_uids:
+        resolved = bot_state._resolve_uid(uid)
+        live = bot_state.get_account(uid) or bot_state.get_account(resolved)
+        identity = str(live.get("uid") or resolved or uid)
+        if identity in seen:
+            continue
+        seen.add(identity)
+        rows.append({
+            "uid": identity,
+            "nickname": str(live.get("nickname") or ""),
+            "region": str(live.get("region") or ""),
+            "status": str(live.get("status") or "UNKNOWN"),
+            "paused": bool(bot_state.is_paused(identity)),
+            "matches_played": int(live.get("matches_played", live.get("matches", 0)) or 0),
+            "level": int(live.get("level", 0) or 0),
+        })
+    return aiohttp.web.json_response({"ok": True, "count": len(rows), "accounts": rows})
+
+
+async def public_api_teams(request):
+    user = _api_user_from_request(request)
+    if not user:
+        return _api_error("Invalid or revoked API key", 401)
+    users = load_users()
+    teams = []
+    for team in load_all_team_files():
+        if not _user_team_filter(team, user, users):
+            continue
+        teams.append({
+            "group_id": str(team.get("group_id") or team.get("clan_id") or ""),
+            "clan_id": str(team.get("clan_id") or ""),
+            "region": str(team.get("region") or "BD"),
+            "account_count": len(team.get("accounts") or []),
+            "created_at": team.get("created_at"),
+        })
+    return aiohttp.web.json_response({"ok": True, "count": len(teams), "teams": teams})
+
+
+async def public_api_account_control(request):
+    user = _api_user_from_request(request)
+    if not user:
+        return _api_error("Invalid or revoked API key", 401)
+    uid = str(request.match_info.get("uid") or "").strip()
+    state = str(request.match_info.get("state") or "")
+    if not uid or len(uid) > 80 or state not in ("pause", "resume"):
+        return _api_error("Invalid UID or action")
+    _, allowed_uids, _, _ = _user_allowed_ids(user)
+    resolved = bot_state._resolve_uid(uid)
+    if uid not in allowed_uids and resolved not in allowed_uids:
+        return _api_error("This account does not belong to your user profile", 403)
+    paused = state == "pause"
+    bot_state.toggle_pause(uid, paused)
+    bot_state.log(f"[USER API] @{user['username']} {state}d account {uid}", "warning" if paused else "info")
+    return aiohttp.web.json_response({"ok": True, "uid": uid, "paused": paused})
+
+
+async def public_api_launch_guild(request):
+    user = _api_user_from_request(request)
+    if not user:
+        return _api_error("Invalid or revoked API key", 401)
+    try:
+        body = await request.json()
+        guild_id = str(body.get("clan_id") or body.get("guild_id") or "").strip()
+        count = max(1, min(4, int(body.get("count", 4))))
+        region = str(body.get("region", "BD")).upper()
+        if not guild_id.isdigit():
+            return _api_error("Valid numeric clan_id is required")
+        if region not in REGION_LANG:
+            return _api_error("Unsupported region")
+        if get_proxy_count() == 0:
+            remaining, message = get_cooldown_info()
+            if remaining > 0:
+                return aiohttp.web.json_response({"ok": False, "error": message, "cooldown": remaining}, status=429)
+        reserved, balance, available = _reserve_user_credits(user["username"], count)
+        if not reserved:
+            return aiohttp.web.json_response({"ok": False, "error": "Insufficient credits", "available": available}, status=402)
+        launch_id = secrets.token_hex(6)
+        bot_state.launches[launch_id] = {
+            "launch_id": launch_id, "active": True, "step": 1, "done": 0,
+            "total": count, "region": region, "clan_id": guild_id,
+            "owner_username": user["username"], "started_at": time.time(),
+            "stage_text": f"Connecting to {region} guest server...", "error": "",
+            "refunded": 0, "progress": [],
+        }
+        _sync_global_creating_flag()
+        asyncio.create_task(create_four_accounts(
+            region, guild_id, count, "ABIR", owner_username=user["username"],
+            launch_id=launch_id, paid_user=user["username"], reserved_credits=count,
+        ))
+        return aiohttp.web.json_response({"ok": True, "launch_id": launch_id, "credits_left": balance - count})
+    except (ValueError, TypeError):
+        return _api_error("Invalid request body")
+    except Exception as exc:
+        return _api_error(str(exc), 500)
+
+
 # User Auth APIs
 def _device_fingerprint_hash(device_id: str) -> str:
     # The browser generates a random, first-party device ID; only its hash is stored.
@@ -4750,128 +4951,6 @@ async def _housekeeping_loop():
 
 
 
-# ==================== EXTERNAL CONTROL API ====================
-def _external_api_authorized(request) -> bool:
-    configured = str(os.environ.get("CONTROL_API_KEY", "")).strip()
-    supplied = str(request.headers.get("X-API-Key", "")).strip()
-    if not supplied:
-        auth = str(request.headers.get("Authorization", "")).strip()
-        if auth.lower().startswith("bearer "):
-            supplied = auth[7:].strip()
-    return bool(configured and supplied and hmac.compare_digest(configured, supplied))
-
-
-def _external_api_guard(request):
-    if not str(os.environ.get("CONTROL_API_KEY", "")).strip():
-        return aiohttp.web.json_response(
-            {"ok": False, "error": "API is not configured. Set CONTROL_API_KEY in Railway Variables."},
-            status=503,
-        )
-    if not _external_api_authorized(request):
-        return aiohttp.web.json_response({"ok": False, "error": "Invalid or missing API key"}, status=401)
-    return None
-
-
-async def external_api_status(request):
-    denied = _external_api_guard(request)
-    if denied:
-        return denied
-    accounts = list(bot_state.accounts.values())
-    return aiohttp.web.json_response({
-        "ok": True,
-        "service": "BAYZID777",
-        "uptime_seconds": max(0, int(time.time() - bot_state.start_time)),
-        "accounts_total": len(accounts),
-        "accounts_online": sum(1 for a in accounts if str(a.get("status", "")).upper() in ("ONLINE", "IN_MATCH", "SEARCHING", "IN_TEAM")),
-        "accounts_paused": sum(1 for a in accounts if bot_state.is_paused(str(a.get("uid", "")))),
-        "workers_running": sum(1 for t in bot_state.account_workers.values() if t and not t.done()),
-        "matches_started": int(bot_state.matches_started),
-        "matches_completed": int(bot_state.total_matches),
-        "glory": int(_load_glory()),
-        "timestamp": int(time.time()),
-    })
-
-
-async def external_api_accounts(request):
-    denied = _external_api_guard(request)
-    if denied:
-        return denied
-    rows = []
-    for uid, a in list(bot_state.accounts.items()):
-        rows.append({
-            "uid": str(uid),
-            "nickname": str(a.get("nickname") or ""),
-            "region": str(a.get("region") or ""),
-            "status": str(a.get("status") or "UNKNOWN"),
-            "paused": bool(bot_state.is_paused(str(uid))),
-            "matches": int(a.get("matches", 0) or 0),
-            "level": int(a.get("level", 0) or 0),
-            "updated_at": int(a.get("updated_at", 0) or 0),
-        })
-    return aiohttp.web.json_response({"ok": True, "count": len(rows), "accounts": rows})
-
-
-async def external_api_teams(request):
-    denied = _external_api_guard(request)
-    if denied:
-        return denied
-    rows = []
-    for t in load_all_team_files():
-        rows.append({
-            "group_id": str(t.get("group_id") or t.get("clan_id") or ""),
-            "clan_id": str(t.get("clan_id") or ""),
-            "region": str(t.get("region") or "BD"),
-            "account_count": len(t.get("accounts") or []),
-            "owner": str(t.get("owner_username") or ""),
-        })
-    return aiohttp.web.json_response({"ok": True, "count": len(rows), "teams": rows})
-
-
-async def external_api_logs(request):
-    denied = _external_api_guard(request)
-    if denied:
-        return denied
-    try:
-        limit = max(1, min(200, int(request.query.get("limit", "50"))))
-    except (TypeError, ValueError):
-        limit = 50
-    return aiohttp.web.json_response({"ok": True, "logs": list(bot_state.logs[-limit:])})
-
-
-async def external_api_account_pause(request):
-    denied = _external_api_guard(request)
-    if denied:
-        return denied
-    uid = str(request.match_info.get("uid") or "").strip()
-    if not uid or len(uid) > 80:
-        return aiohttp.web.json_response({"ok": False, "error": "Valid account UID required"}, status=400)
-    if uid not in bot_state.accounts and bot_state._resolve_uid(uid) not in bot_state.accounts:
-        return aiohttp.web.json_response({"ok": False, "error": "Account not found"}, status=404)
-    state = request.match_info.get("state")
-    paused = state == "pause"
-    bot_state.toggle_pause(uid, paused)
-    bot_state.log(f"[EXTERNAL API] Account {uid} {'paused' if paused else 'resumed'}", "warning" if paused else "info")
-    return aiohttp.web.json_response({"ok": True, "uid": uid, "paused": paused})
-
-
-async def external_api_bulk_pause(request):
-    denied = _external_api_guard(request)
-    if denied:
-        return denied
-    state = request.match_info.get("state")
-    paused = state == "pause"
-    affected = 0
-    for uid in list(bot_state.accounts.keys()):
-        bot_state.toggle_pause(uid, paused)
-        affected += 1
-    bot_state.log(f"[EXTERNAL API] Bulk {'pause' if paused else 'resume'}: {affected} accounts", "warning" if paused else "info")
-    return aiohttp.web.json_response({"ok": True, "paused": paused, "affected": affected})
-
-
-async def serve_api_control(request):
-    return aiohttp.web.FileResponse(os.path.join(CURRENT_DIR, "api_control.html"))
-
-
 # ==================== WEB APPLICATION INITIALIZATION ====================
 def create_web_app() -> aiohttp.web.Application:
     app = aiohttp.web.Application()
@@ -4886,15 +4965,6 @@ def create_web_app() -> aiohttp.web.Application:
 
     if os.path.exists(ASSETS_DIR):
         app.router.add_static("/assets/", ASSETS_DIR, name="assets")
-
-    app.router.add_get("/api-control", serve_api_control)
-    app.router.add_get("/api-control/", serve_api_control)
-    app.router.add_get("/external-api/v1/status", external_api_status)
-    app.router.add_get("/external-api/v1/accounts", external_api_accounts)
-    app.router.add_get("/external-api/v1/teams", external_api_teams)
-    app.router.add_get("/external-api/v1/logs", external_api_logs)
-    app.router.add_post("/external-api/v1/accounts/{uid}/{state:pause|resume}", external_api_account_pause)
-    app.router.add_post("/external-api/v1/bulk/{state:pause|resume}", external_api_bulk_pause)
 
     app.router.add_get("/api/ping", api_ping)
     app.router.add_get("/api/stats", api_stats)
@@ -4918,6 +4988,16 @@ def create_web_app() -> aiohttp.web.Application:
     app.router.add_post("/api/auth/register", api_register)
     app.router.add_post("/api/auth/login", api_login)
     app.router.add_post("/api/auth/logout", api_logout)
+    app.router.add_get("/api/user/api-key", api_user_key_info)
+    app.router.add_post("/api/user/api-key/create", api_user_key_create)
+    app.router.add_post("/api/user/api-key/revoke", api_user_key_revoke)
+
+    app.router.add_get("/public-api/v1/me", public_api_me)
+    app.router.add_get("/public-api/v1/accounts", public_api_accounts)
+    app.router.add_get("/public-api/v1/teams", public_api_teams)
+    app.router.add_post("/public-api/v1/accounts/{uid}/{state:pause|resume}", public_api_account_control)
+    app.router.add_post("/public-api/v1/guild/launch", public_api_launch_guild)
+
     app.router.add_get("/api/auth/me", api_me)
     app.router.add_post("/api/user/redeem", api_redeem)
     app.router.add_post("/api/user/start_guild", api_start_guild)
