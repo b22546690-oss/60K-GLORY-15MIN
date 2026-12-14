@@ -4608,13 +4608,15 @@ async def api_admin_login(request):
         else:
             return aiohttp.web.json_response({"ok": False, "error": "Incorrect admin / owner password"})
         token = _make_session_token()
-        _sessions[token] = {
+        # Store admin sessions using the same hashed key as regular user sessions.
+        _sessions[_session_key(token)] = {
             "username": uname,
             "is_admin": True,
             "is_owner": is_owner,
             "role": role,
             "created": time.time(),
         }
+        _save_sessions()
         resp = aiohttp.web.json_response({"ok": True, "role": role, "is_owner": is_owner})
         resp.set_cookie("session", token, max_age=86400, httponly=True, samesite="Lax")
         return resp
