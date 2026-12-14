@@ -3520,7 +3520,7 @@ async def public_api_team_action(request):
     except Exception:
         body = {}
     action = str(body.get("action") or "").lower()
-    if action not in ("pause", "resume", "restart", "delete"):
+    if action not in ("pause", "resume", "restart"):
         return _api_error("Action must be pause, resume, restart or delete")
     teams = [t for t in load_all_team_files()
              if _user_team_filter(t, user, load_users())
@@ -3528,9 +3528,7 @@ async def public_api_team_action(request):
     if not teams:
         return _api_error("Team not found for this API user", 404)
     affected = 0
-    if action == "delete":
-        # Delete only the user's matching team records and stop their workers.
-        for team in teams:
+    for team in teams:
             for account in team.get("accounts", []):
                 uid = str(account.get("uid") or account.get("account_id") or "")
                 if uid not in _user_allowed_ids(user)[1]:
