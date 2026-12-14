@@ -816,6 +816,25 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
                 <i class="fa-solid fa-check"></i> Redeem Code</button>
             <div id="redeem-msg" class="msg"></div>
         </div>
+
+        <div class="card" style="margin-top:14px">
+            <div class="card-head"><div class="card-ic"><i class="fa-solid fa-wallet"></i></div><div class="card-title">Buy Credits · bKash / Nagad</div></div>
+            <div class="field"><label>Payment Method</label>
+                <select id="payment-method" style="width:100%;padding:13px;border-radius:11px;background:#171914;color:#fff;border:1px solid rgba(255,255,255,.16)">
+                    <option value="BKASH">bKash</option><option value="NAGAD">Nagad</option>
+                </select>
+            </div>
+            <div class="field"><label>Amount (BDT)</label><input id="payment-amount" type="number" min="1" inputmode="numeric" placeholder="Enter amount"></div>
+            <div id="payment-package-hint" class="tx-time" style="margin:0 0 12px;line-height:1.7">Loading available packages…</div>
+            <button class="launch-btn" id="payment-create-btn" onclick="createPaymentOrder()"><i class="fa-solid fa-arrow-right"></i> Continue to Payment</button>
+            <div id="payment-order-box" style="display:none;margin-top:14px;padding:14px;border:1px solid rgba(52,211,153,.3);border-radius:12px;background:rgba(52,211,153,.06)">
+                <div class="tx-title">Send payment to: <b id="payment-number"></b></div>
+                <div class="tx-time" style="margin:8px 0">Order: <b id="payment-order-id"></b> · Amount: ৳<b id="payment-order-amount"></b> · Credits: <b id="payment-order-credits"></b></div>
+                <div class="field"><label>Transaction ID (TrxID)</label><input id="payment-trx-id" type="text" autocomplete="off" placeholder="Enter payment TrxID"></div>
+                <button class="launch-btn" id="payment-verify-btn" onclick="verifyPaymentOrder()"><i class="fa-solid fa-shield-check"></i> Verify Payment & Add Credits</button>
+            </div>
+            <div id="payment-msg" class="msg"></div>
+        </div>
     </div>
 
     <!-- HISTORY -->
@@ -1053,7 +1072,8 @@ function switchTab(name, btn){
     const pg = document.getElementById("page-" + name);
     if(pg) pg.classList.add("active");
     if(name === "history") loadHistory();
-    if(name === "account"){ loadMe(); loadUserApiInfo(); }
+    if(name === "account"){ loadMe(); loadUserApiInfo();
+    loadPaymentConfig(); }
 }
 
 async function loadMe(){
@@ -2038,6 +2058,57 @@ async function launchGroup(){
         toast("Network error", "error");
         closeLaunchModal();
     }
+}
+
+let currentPaymentOrder=null;
+async function loadPaymentConfig(){
+    const hint=document.getElementById("payment-package-hint");
+    try{
+        const r=await fetch("/api/user/payment/config"); const d=await r.json();
+        if(!d.ok||!d.enabled){hint.innerText="Online payment is not available yet. Please contact admin.";document.getElementById("payment-create-btn").disabled=true;return;}
+        const items=(d.packages||[]).map(p=>"৳"+p.amount+" = "+p.credits+" credits");
+        hint.innerText="Per credit: ৳"+d.credit_price+(items.length?" · Packages: "+items.join(" | "):"");
+        document.getElementById("payment-create-btn").disabled=false;
+    }catch(e){hint.innerText="Could not load payment settings.";}
+}
+async function createPaymentOrder(){
+    const msg=document.getElementById("payment-msg");msg.className="msg";
+    const amount=Number(document.getElementById("payment-amount").value||0);
+    const method=document.getElementById("payment-method").value;
+    if(!amount||amount<1){msg.className="msg err";msg.innerText="Enter a valid amount.";return;}
+    try{
+        const r=await fetch("/api/user/payment/order",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({amount,method_code:method})});
+        const d=await r.json();
+        if(!d.ok){msg.className="msg err";msg.innerText=d.error||"Could not create order";return;}
+        currentPaymentOrder=d.order;
+        document.getElementById("payment-number").innerText=d.payment_number;
+        document.getElementById("payment-order-id").innerText=d.order.order_id;
+        document.getElementById("payment-order-amount").innerText=d.order.amount;
+        document.getElementById("payment-order-credits").innerText=d.order.credits;
+        document.getElementById("payment-order-box").style.display="block";
+        msg.className="msg ok";msg.innerText="Send the exact amount to the number above, then submit your TrxID.";
+    }catch(e){msg.className="msg err";msg.innerText="Network error";}
+}
+async function verifyPaymentOrder(){
+    const msg=document.getElementById("payment-msg");msg.className="msg";
+    const trx=document.getElementById("payment-trx-id").value.trim();
+    if(!currentPaymentOrder){msg.className="msg err";msg.innerText="Create a payment order first.";return;}
+    if(trx.length<6){msg.className="msg err";msg.innerText="Enter a valid TrxID.";return;}
+    const btn=document.getElementById("payment-verify-btn");btn.disabled=true;
+    try{
+        const r=await fetch("/api/user/payment/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({order_id:currentPaymentOrder.order_id,trx_id:trx})});
+        const d=await r.json();
+        if(d.ok){
+            msg.className="msg ok";msg.innerText="Payment verified! +"+d.credits_added+" credits. New balance: "+d.new_balance;
+            me.credits=d.new_balance;
+            const a=document.getElementById("credits-value"),b=document.getElementById("acc-credits");
+            if(a)a.innerText=d.new_balance;if(b)b.innerText=d.new_balance;
+            document.getElementById("payment-order-box").style.display="none";
+            document.getElementById("payment-amount").value="";document.getElementById("payment-trx-id").value="";
+            currentPaymentOrder=null;updateLaunchButton();toast("Credits added successfully","success");
+        }else{msg.className="msg err";msg.innerText=d.error||"Payment could not be verified";}
+    }catch(e){msg.className="msg err";msg.innerText="Network error";}
+    finally{btn.disabled=false;}
 }
 
 async function redeemCoupon(){
