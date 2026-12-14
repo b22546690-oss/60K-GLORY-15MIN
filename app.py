@@ -3425,17 +3425,122 @@ async def public_api_account_control(request):
     if not user:
         return _api_error("Invalid or revoked API key", 401)
     uid = str(request.match_info.get("uid") or "").strip()
-    state = str(request.match_info.get("state") or "")
-    if not uid or len(uid) > 80 or state not in ("pause", "resume"):
-        return _api_error("Invalid UID or action")
+    action = str(request.match_info.get("state") or "").lower()
+    if not uid or len(uid) > 80 or action not in ("pause", "resume", "refresh", "restart", "delete"):
+        return _api_error("Invalid account action")
     _, allowed_uids, _, _ = _user_allowed_ids(user)
+    if uid not in allowed_uids:
+        return _api_error("Account does not belong to this API user", 403)
     resolved = bot_state._resolve_uid(uid)
-    if uid not in allowed_uids and resolved not in allowed_uids:
-        return _api_error("This account does not belong to your user profile", 403)
-    paused = state == "pause"
-    bot_state.toggle_pause(uid, paused)
-    bot_state.log(f"[USER API] @{user['username']} {state}d account {uid}", "warning" if paused else "info")
-    return aiohttp.web.json_response({"ok": True, "uid": uid, "paused": paused})
+    if action in ("pause", "resume"):
+        paused = action == "pause"
+        bot_state.toggle_pause(uid, paused)
+        return aiohttp.web.json_response({"ok": True, "uid": uid, "paused": paused})
+    if action == "refresh":
+        asyncio.create_task(br_engine.refresh_account_profile(resolved))
+        return aiohttp.web.json_response({"ok": True, "uid": uid, "message": "Profile refresh queued"})
+    if action == "delete":
+        auth_uid = bot_state.game_to_auth_id.get(resolved) or uid
+        for key in {uid, resolved, auth_uid, bot_state.auth_to_game_id.get(uid)}:
+            if not key:
+                continue
+            worker = bot_state.account_workers.pop(key, None)
+            if worker:
+                worker.cancel()
+            bot_state.accounts.pop(key, None)
+            cache_invalidate(key)
+            try:
+                br_engine.cache_invalidate(key)
+            except Exception:
+                pass
+        return aiohttp.web.json_response({"ok": True, "uid": uid, "message": "Account worker stopped and removed from live panel"})
+    # Restart only this user's account, reusing its saved credentials and team settings.
+    auth_uid = bot_state.game_to_auth_id.get(resolved) or uid
+    for key in {uid, resolved, auth_uid}:
+        worker = bot_state.account_workers.pop(key, None)
+        if worker:
+            worker.cancel()
+    password, region, clan, group_id, launch_uid = "", None, None, "default", auth_uid
+    for team in load_all_team_files():
+        if not _user_team_filter(team, user, load_users()):
+            continue
+        for account in team.get("accounts", []):
+            if str(account.get("uid") or "") in (uid, auth_uid) or str(account.get("account_id") or "") in (uid, resolved):
+                password = str(account.get("password") or "")
+                region = team.get("region")
+                clan = team.get("clan_id")
+                group_id = str(team.get("group_id") or team.get("clan_id") or "default")
+                launch_uid = str(account.get("uid") or launch_uid)
+                break
+        if password:
+            break
+    if not password:
+        creds = bot_state.account_credentials.get(uid) or bot_state.account_credentials.get(resolved) or {}
+        password = str(creds.get("auth_password") or creds.get("password") or "")
+        region = region or creds.get("region")
+        launch_uid = str(creds.get("auth_uid") or creds.get("uid") or launch_uid)
+    if not password:
+        return _api_error("Saved account credentials not found")
+    task = asyncio.create_task(br_engine.account_loop_guest(launch_uid, password, region_override=region, clan_override=clan, group_id=group_id))
+    bot_state.account_workers[launch_uid] = task
+    bot_state.update_status(resolved, "CONNECTING", 0)
+    return aiohttp.web.json_response({"ok": True, "uid": uid, "message": "Account restart queued"})
+
+
+async def public_api_team_action(request):
+    user = _api_user_from_request(request)
+    if not user:
+        return _api_error("Invalid or revoked API key", 401)
+    group_id = str(request.match_info.get("group_id") or "").strip()
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    action = str(body.get("action") or "").lower()
+    if action not in ("pause", "resume", "restart", "delete"):
+        return _api_error("Action must be pause, resume, restart or delete")
+    teams = [t for t in load_all_team_files()
+             if _user_team_filter(t, user, load_users())
+             and str(t.get("group_id") or t.get("clan_id") or "") == group_id]
+    if not teams:
+        return _api_error("Team not found for this API user", 404)
+    affected = 0
+    if action == "delete":
+        # Delete only the user's matching team records and stop their workers.
+        for team in teams:
+            for account in team.get("accounts", []):
+                uid = str(account.get("uid") or account.get("account_id") or "")
+                if uid not in _user_allowed_ids(user)[1]:
+                    continue
+                worker = bot_state.account_workers.pop(uid, None)
+                if worker:
+                    worker.cancel()
+                bot_state.accounts.pop(uid, None)
+                affected += 1
+        return aiohttp.web.json_response({"ok": True, "action": action, "affected": affected,
+                                          "message": "Team workers stopped; team file cleanup may require dashboard"})
+    for team in teams:
+        if action in ("pause", "resume"):
+            paused = action == "pause"
+            for account in team.get("accounts", []):
+                uid = str(account.get("uid") or account.get("account_id") or "")
+                if uid in _user_allowed_ids(user)[1]:
+                    bot_state.toggle_pause(uid, paused)
+                    affected += 1
+        else:
+            affected += _restart_team_accounts(team)
+    return aiohttp.web.json_response({"ok": True, "action": action, "affected": affected})
+
+
+async def public_api_launch_status(request):
+    user = _api_user_from_request(request)
+    if not user:
+        return _api_error("Invalid or revoked API key", 401)
+    launch_id = str(request.match_info.get("launch_id") or "")
+    launch = bot_state.launches.get(launch_id)
+    if not launch or str(launch.get("owner_username") or "").lower() != user["username"]:
+        return _api_error("Launch not found for this API user", 404)
+    return aiohttp.web.json_response({"ok": True, "launch": launch})
 
 
 async def public_api_launch_guild(request):
@@ -5006,7 +5111,9 @@ def create_web_app() -> aiohttp.web.Application:
     app.router.add_get("/public-api/v1/me", public_api_me)
     app.router.add_get("/public-api/v1/accounts", public_api_accounts)
     app.router.add_get("/public-api/v1/teams", public_api_teams)
-    app.router.add_post("/public-api/v1/accounts/{uid}/{state:pause|resume}", public_api_account_control)
+    app.router.add_post("/public-api/v1/accounts/{uid}/{state:pause|resume|refresh|restart|delete}", public_api_account_control)
+    app.router.add_post("/public-api/v1/teams/{group_id}/action", public_api_team_action)
+    app.router.add_get("/public-api/v1/launches/{launch_id}", public_api_launch_status)
     app.router.add_post("/public-api/v1/guild/launch", public_api_launch_guild)
 
     app.router.add_get("/api/auth/me", api_me)
