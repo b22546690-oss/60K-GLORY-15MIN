@@ -760,12 +760,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
                 <div class="field"><label><i class="fa-solid fa-users"></i><span>Clan ID</span></label>
                     <input id="g-clan" type="text" placeholder="Enter guild ID (e.g. 3101807266)" inputmode="numeric"></div>
                 <div class="field"><label><i class="fa-solid fa-robot"></i><span>Squad Size</span></label>
-                    <select id="g-count">
-                        <option value="1">1 Bot</option>
-                        <option value="2">2 Bots</option>
-                        <option value="3">3 Bots</option>
-                        <option value="4" selected>4 Bots (Full Squad)</option>
-                    </select></div>
+                    <input type="text" value="4 Bots (Full Squad)" readonly aria-label="Fixed squad size: four bots"></div>
             </div>
 
             <div class="launch-footer">
@@ -1082,7 +1077,7 @@ async function loadMe(){
 }
 
 function updateLaunchButton(){
-    const count = parseInt(document.getElementById("g-count").value, 10) || 1;
+    const count = 4;
     document.getElementById("g-cost").innerText = count + " credit" + (count > 1 ? "s" : "");
     const btn = document.getElementById("launch-btn");
     const txt = document.getElementById("launch-text");
@@ -1948,7 +1943,7 @@ function _renderLaunchProgress(meta, fallbackTotal){
 
 async function launchGroup(){
     const clan = document.getElementById("g-clan").value.trim();
-    const count = parseInt(document.getElementById("g-count").value, 10);
+    const count = 4;
     const region = document.getElementById("g-region").value;
     if(!clan || !/^\d+$/.test(clan)){ toast("Enter a valid numeric Clan ID", "error"); return; }
     if(me.credits < count){ toast("Not enough credits", "error"); return; }
@@ -2181,7 +2176,7 @@ async function logout(){
     location.href = wasAdmin ? "/admin-panel" : "/";
 }
 
-document.getElementById("g-count").addEventListener("change", updateLaunchButton);
+// Squad size is fixed to four bots; no partial-squad selector is available.
 
 setInterval(()=>{
     if(document.visibilityState !== "visible") return;
