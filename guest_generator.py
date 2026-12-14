@@ -228,7 +228,7 @@ def _acquire_direct_register_slot() -> Tuple[bool, int]:
             if now < _DIRECT_NEXT_AT:
                 wait_for = _DIRECT_NEXT_AT - now
             else:
-                gap = DIRECT_REGISTER_GAP if _DIRECT_STRIKES == 0 else min(5.0, DIRECT_REGISTER_GAP + 0.8 * _DIRECT_STRIKES)
+                gap = 1.6 if _DIRECT_STRIKES == 0 else min(4.0, 1.8 + 0.7 * _DIRECT_STRIKES)
                 _DIRECT_NEXT_AT = now + gap + random.uniform(0.2, 0.65)
                 return True, 0
         time.sleep(min(wait_for, 1.0))
@@ -828,7 +828,7 @@ class GarenaClient:
 
         if retries is None:
             p_cnt = get_proxy_count()
-            retries = min(5, p_cnt + 2) if p_cnt > 0 else 2
+            retries = min(4, p_cnt + 1) if p_cnt > 0 else 2
 
         bad_proxies = set()
         self.last_rate_limited = False
@@ -1671,6 +1671,7 @@ class AccountGenerator:
                 with cb_lock:
                     callback(msg)
 
+        # Fail fast if direct IP is already in active 429 cooldown
         if proxy_cnt == 0:
             rem, msg_cd = get_cooldown_info()
             if rem > 0:
@@ -1679,6 +1680,7 @@ class AccountGenerator:
                 _emit(f"[RATE-LIMIT] {msg_cd}")
                 return []
 
+        # Pre-warm version config once before workers start
         try:
             fetch_version_config(region)
         except Exception:
@@ -1752,53 +1754,16 @@ class AccountGenerator:
                     pass
 
         if proxy_cnt == 0:
+            # Direct-IP: run sequentially so the 1st 429 stops remaining slots immediately without worsening IP block
             for idx in range(1, target_count + 1):
-                if rate_limited_flag[0] and not cls.last_rate_limited:
-                    break
-                attempt = 0
-                while attempt < 3:
-                    try:
-                        acc = _worker(idx)
-                        if acc:
-                            results.append(acc)
-                            break
-                    except Exception as exc:
-                        errs.append(str(exc)[:120])
-                        break
-
-                    # Respect upstream 429 cooldown, then retry this same slot.
-                    # Never rotate IPs or send requests during the cooldown.
-                    if not cls.last_rate_limited:
-                        break
-                    attempt += 1
-                    remaining = get_cooldown_remaining()
-                    if attempt >= 3 or remaining <= 0:
-                        rate_limited_flag[0] = True
-                        break
-                    _emit(f"[RATE-LIMIT] Garena asked us to wait {remaining}s. Waiting before retry {attempt}/2...")
-                    deadline = time.time() + remaining
-                    while time.time() < deadline:
-                        time.sleep(min(1.0, max(0.1, deadline - time.time())))
-                    cls.last_rate_limited = False
-                    rate_limited_flag[0] = False
-                    cls.last_error = ""
-
                 if rate_limited_flag[0]:
                     break
-
-            # Top up only after ordinary transient failures; a rate-limit stop is never bypassed.
-            missing = target_count - len(results)
-            if missing > 0 and not rate_limited_flag[0] and not cls.last_rate_limited:
-                _emit(f"[RETRY] Topping up {missing} missing bot(s)...")
-                for i in range(missing):
-                    if rate_limited_flag[0] or cls.last_rate_limited:
-                        break
-                    try:
-                        acc = _worker(len(results) + 1)
-                        if acc and len(results) < target_count:
-                            results.append(acc)
-                    except Exception:
-                        pass
+                try:
+                    acc = _worker(idx)
+                    if acc:
+                        results.append(acc)
+                except Exception as exc:
+                    errs.append(str(exc)[:120])
         else:
             pool = get_shared_generator_pool()
             futures = [pool.submit(_worker, idx) for idx in range(1, target_count + 1)]
@@ -1810,6 +1775,7 @@ class AccountGenerator:
                 except Exception as exc:
                     errs.append(str(exc)[:120])
 
+            # Top-up pass when proxies are configured
             missing = target_count - len(results)
             if missing > 0:
                 _emit(f"[RETRY] Topping up {missing} remaining bot(s)...")
