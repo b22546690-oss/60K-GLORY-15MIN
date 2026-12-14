@@ -1710,12 +1710,41 @@ class AccountGenerator:
                     return acc
 
                 reason = local_errs[-1] if local_errs else (cls.last_error or "unknown error")
-                if "429" in reason or cls.last_rate_limited:
-                    if proxy_cnt == 0:
-                        rate_limited_flag[0] = True
-                        cls.last_rate_limited = True
-                        errs.append(reason)
-                        return None
+                if ("429" in reason or cls.last_rate_limited) and proxy_cnt == 0:
+                    # Respect upstream cooldown, then retry this same account slot.
+                    # Never start the next account while the service is rate-limiting.
+                    for cooldown_retry in range(2):
+                        rem, cooldown_msg = get_cooldown_info()
+                        wait_seconds = max(12, int(rem or 0))
+                        _emit(f"[WAIT] Bot #{slot_num}: rate limit received; waiting {wait_seconds}s before retry {cooldown_retry + 1}/2...")
+                        time.sleep(wait_seconds + 0.5)
+                        local_errs.clear()
+                        cls.last_rate_limited = False
+                        retry_session = _build_session(proxy_url=None)
+                        try:
+                            retry_acc = cls.create_one(
+                                region=region, prefix=clean_prefix, session=retry_session, active_mode=active_mode,
+                                bio=bio, clan_id=None, error_out=local_errs, proxy_url=None,
+                                owner_username=owner_username, group_id=group_id,
+                            )
+                        finally:
+                            try:
+                                retry_session.close()
+                            except Exception:
+                                pass
+                        if retry_acc:
+                            with done_lock:
+                                done_counter[0] += 1
+                                cur_done = done_counter[0]
+                            _emit(f"[CREATED_OK] {cur_done}/{target_count} Created: {retry_acc.get('name')} | UID: {retry_acc.get('uid')}")
+                            return retry_acc
+                        reason = local_errs[-1] if local_errs else (cls.last_error or "Account generation failed")
+                        if not cls.last_rate_limited and "429" not in reason:
+                            break
+                    errs.append(reason)
+                    rate_limited_flag[0] = True
+                    cls.last_rate_limited = True
+                    return None
 
                 _emit(f"[WARN] Retrying bot #{slot_num} ({reason})...")
                 p_url2 = _pick_egress_proxy(exclude={p_url} if p_url else None)
