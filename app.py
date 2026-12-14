@@ -2802,6 +2802,16 @@ async def serve_index(request):
     return aiohttp.web.Response(text="<h1>BAYZID 777 CONTROL CENTER</h1><p>index.html not found</p>", content_type="text/html")
 
 
+async def serve_api_docs(request):
+    if not _current_user(request):
+        raise aiohttp.web.HTTPFound("/login")
+    path = os.path.join(TEMPLATES_DIR, "api.html")
+    if os.path.exists(path):
+        with open(path, "r", encoding="utf-8") as f:
+            return aiohttp.web.Response(text=f.read(), content_type="text/html")
+    return aiohttp.web.Response(text="<h1>API Integration Center not found</h1>", content_type="text/html")
+
+
 async def serve_dashboard(request):
     path = os.path.join(TEMPLATES_DIR, "dashboard.html")
     if os.path.exists(path):
@@ -4956,9 +4966,10 @@ def create_web_app() -> aiohttp.web.Application:
     app = aiohttp.web.Application()
     app.on_cleanup.append(_cleanup_network_clients)
 
-    app.router.add_get("/", serve_login)
+    app.router.add_get("/", serve_index)
     app.router.add_get("/login", serve_login)
     app.router.add_get("/dashboard", serve_dashboard)
+    app.router.add_get("/api-docs", serve_api_docs)
     app.router.add_get("/index", serve_index)
     app.router.add_get("/admin-panel", serve_admin)
     app.router.add_get("/admin-panel/", serve_admin)
