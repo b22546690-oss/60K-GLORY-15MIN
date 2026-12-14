@@ -2620,7 +2620,8 @@ async def create_four_accounts(
                         prefix="BAYZID777",
                         active_mode=True,
                         callback=_prog,
-                        clan_id=str(clan_id),
+                        # Generate all four accounts first; guild joining happens only after the full batch exists.
+                        clan_id=None,
                         owner_username=owner_clean
                     )
                 ),
