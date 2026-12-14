@@ -1787,6 +1787,10 @@ class AccountGenerator:
                     acc = _worker(idx)
                     if acc:
                         results.append(acc)
+                        if idx < target_count:
+                            pause_for = random.uniform(4.0, 6.0)
+                            _emit(f"[WAIT] Account {idx}/{target_count} is ready. Waiting {pause_for:.1f}s before creating the next account...")
+                            time.sleep(pause_for)
                 except Exception as exc:
                     errs.append(str(exc)[:120])
 
