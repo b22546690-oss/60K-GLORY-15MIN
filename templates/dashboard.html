@@ -726,6 +726,40 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #payment-msg.msg.err{display:block!important;background:#7f1d1d!important;border:1px solid #f87171!important;color:#fff!important}
 #payment-msg.msg:not(.ok):not(.err){display:none}
 @media(max-width:420px){#payment-package-list{grid-template-columns:1fr 1fr!important}.payment-number-line{font-size:19px}.payment-order-meta{display:grid;grid-template-columns:1fr 1fr}}
+
+/* === GLOBAL SPACING & PAYMENT LAYOUT REPAIR === */
+.payment-card{display:flex;flex-direction:column;gap:14px!important}
+.payment-card>.card-head{margin:0 0 2px!important}
+.payment-card>.field{margin:0!important;gap:8px!important}
+#payment-method-cards{gap:14px!important;align-items:stretch}
+#payment-package-list{gap:12px!important}
+#payment-package-list .payment-package{min-width:0;min-height:78px;padding:13px!important;line-height:1.45;overflow-wrap:anywhere}
+.payment-rate{margin:0!important;padding:13px 14px!important}
+.payment-order-box{display:flex;flex-direction:column;gap:12px!important;margin-top:4px!important;padding:16px!important}
+.payment-order-box>*{margin:0!important}
+.payment-order-box .payment-number-line{margin:0!important}
+.payment-order-box .payment-howto{margin:0!important}
+.payment-order-box .field{gap:8px!important}
+.payment-order-meta{gap:10px 16px!important}
+.card>.field+.field,.card>.field+.payment-rate,.card>.payment-rate+.field{margin-top:12px!important}
+.card>.card-head+.field{margin-top:12px!important}
+.card{min-width:0}
+.card, .payment-order-box, .payment-rate, .payment-number-line{overflow-wrap:anywhere}
+@media(max-width:600px){
+ .shell{width:calc(100% - 28px)!important;padding-top:16px!important}
+ .card{padding:16px!important;margin-bottom:14px!important}
+ .payment-card{gap:13px!important}
+ #payment-method-cards{gap:12px!important}
+ #payment-package-list{gap:10px!important}
+ .payment-number-line{font-size:clamp(16px,5vw,20px)!important;letter-spacing:.6px!important}
+ .payment-order-box{padding:13px!important}
+}
+@media(max-width:360px){
+ #payment-method-cards{grid-template-columns:1fr!important}
+ #payment-package-list{grid-template-columns:1fr!important}
+ .payment-order-meta{grid-template-columns:1fr!important}
+}
+
 </style>
 </head>
 <body>
