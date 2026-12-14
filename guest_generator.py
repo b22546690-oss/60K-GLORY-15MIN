@@ -1710,7 +1710,7 @@ class AccountGenerator:
                     return acc
 
                 reason = local_errs[-1] if local_errs else (cls.last_error or "unknown error")
-                if ("429" in reason or cls.last_rate_limited) and proxy_cnt == 0:
+                if ("429" in reason or cls.last_rate_limited):
                     # Respect upstream cooldown, then retry this same account slot.
                     # Never start the next account while the service is rate-limiting.
                     for cooldown_retry in range(2):
@@ -1720,11 +1720,11 @@ class AccountGenerator:
                         time.sleep(wait_seconds + 0.5)
                         local_errs.clear()
                         cls.last_rate_limited = False
-                        retry_session = _build_session(proxy_url=None)
+                        retry_session = _build_session(proxy_url=p_url)
                         try:
                             retry_acc = cls.create_one(
                                 region=region, prefix=clean_prefix, session=retry_session, active_mode=active_mode,
-                                bio=bio, clan_id=None, error_out=local_errs, proxy_url=None,
+                                bio=bio, clan_id=None, error_out=local_errs, proxy_url=p_url,
                                 owner_username=owner_username, group_id=group_id,
                             )
                         finally:
@@ -1779,7 +1779,7 @@ class AccountGenerator:
                 except Exception:
                     pass
 
-        if proxy_cnt == 0:
+        if True:
             for idx in range(1, target_count + 1):
                 if rate_limited_flag[0]:
                     break
