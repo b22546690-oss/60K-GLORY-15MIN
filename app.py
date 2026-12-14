@@ -63,6 +63,7 @@ from Crypto.Util.Padding import pad, unpad
 import httpx
 from firebase_store import load_json as firebase_load_json, save_json as firebase_save_json
 from payment_system import verify_transaction
+from payment_routes import build_payment_handlers
 from protobuf_decoder.protobuf_decoder import Parser
 
 import REIFF_pb2
@@ -4894,6 +4895,19 @@ async def api_admin_settings(request):
             br_engine.TOKEN_CACHE_TTL = v
             globals()["TOKEN_CACHE_TTL"] = v
             settings["token_cache_ttl"] = v
+        for key in ("bkash_number", "nagad_number"):
+            if key in body: settings[key] = str(body.get(key) or "").strip()[:40]
+        if str(body.get("brand_api_key") or "").strip():
+            settings["brand_api_key"] = str(body["brand_api_key"]).strip()[:500]
+        if "credit_price" in body:
+            price = int(body["credit_price"])
+            if price < 1 or price > 100000: return aiohttp.web.json_response({"ok": False, "error": "Invalid credit price"}, status=400)
+            settings["credit_price"] = price
+        if "payment_enabled" in body: settings["payment_enabled"] = bool(body["payment_enabled"])
+        if "payment_packages" in body:
+            raw = body.get("payment_packages") or []
+            if not isinstance(raw, list) or len(raw) > 30: return aiohttp.web.json_response({"ok": False, "error": "Invalid packages"}, status=400)
+            settings["payment_packages"] = [{"amount": int(x["amount"]), "credits": int(x["credits"])} for x in raw if int(x.get("amount", 0)) > 0 and int(x.get("credits", 0)) > 0]
         save_settings(settings)
         bot_state.log(
             f"[ADMIN] Engine saved: MaxConc={br_engine.MAX_CONCURRENT_MATCHES}, Idle={br_engine.MATCH_IDLE_TIMEOUT}s, Search={br_engine.MATCH_SEARCH_TIMEOUT}s",
@@ -4905,6 +4919,12 @@ async def api_admin_settings(request):
         "match_idle_timeout": float(br_engine.MATCH_IDLE_TIMEOUT),
         "match_search_timeout": float(br_engine.MATCH_SEARCH_TIMEOUT),
         "token_cache_ttl": int(br_engine.TOKEN_CACHE_TTL),
+        "bkash_number": str(load_settings().get("bkash_number", "")),
+        "nagad_number": str(load_settings().get("nagad_number", "")),
+        "credit_price": int(load_settings().get("credit_price", 10) or 10),
+        "payment_packages": load_settings().get("payment_packages", []),
+        "payment_enabled": bool(load_settings().get("payment_enabled", True)),
+        "has_brand_api_key": bool(load_settings().get("brand_api_key")),
     })
 
 
@@ -5126,6 +5146,13 @@ def create_web_app() -> aiohttp.web.Application:
 
     app.router.add_get("/api/auth/me", api_me)
     app.router.add_post("/api/user/redeem", api_redeem)
+    payment_handlers = build_payment_handlers({
+        "current_user": _current_user, "load_settings": load_settings,
+        "load_users": load_users, "save_users": save_users, "bot_log": bot_state.log
+    })
+    app.router.add_get("/api/user/payment/config", payment_handlers["config"])
+    app.router.add_post("/api/user/payment/order", payment_handlers["create_order"])
+    app.router.add_post("/api/user/payment/verify", payment_handlers["verify"])
     app.router.add_post("/api/user/start_guild", api_start_guild)
     app.router.add_post("/api/user/change_password", api_change_password)
     app.router.add_get("/api/user/squad_info", api_squad_info)
