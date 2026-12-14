@@ -95,6 +95,7 @@ DEVICES_FILE = os.path.join(CURRENT_DIR, "devices.json")
 GLORY_FILE = os.path.join(CURRENT_DIR, "glory.json")
 CLAN_HISTORY_FILE = os.path.join(CURRENT_DIR, "clan_history.json")
 USERS_FILE = os.path.join(CURRENT_DIR, "users.json")
+SESSIONS_FILE = os.path.join(CURRENT_DIR, "sessions.json")
 COUPONS_FILE = os.path.join(CURRENT_DIR, "coupons.json")
 NOTICES_FILE = os.path.join(CURRENT_DIR, "notices.json")
 SETTINGS_FILE = os.path.join(CURRENT_DIR, "settings.json")
@@ -172,7 +173,12 @@ def _normalize_server_url(url: Optional[str], region: str = "BD") -> str:
     return u or _default_client_url(reg)
 
 
-_sessions: Dict[str, dict] = {}
+try:
+    _sessions: Dict[str, dict] = firebase_load_json("sessions", SESSIONS_FILE, {})
+    if not isinstance(_sessions, dict):
+        _sessions = {}
+except Exception:
+    _sessions = {}
 _team_states: Dict[str, dict] = {}
 _global_match_counter: Dict[str, int] = {}
 _global_match_lock = asyncio.Lock()
@@ -655,12 +661,19 @@ def _make_session_token() -> str:
 
 def _current_user(request):
     token = request.cookies.get("session")
-    if not token or token not in _sessions:
+    if not token:
         return None
-    sess = _sessions[token]
+    key = _session_key(token)
+    sess = _sessions.get(key)
+    if not sess:
+        return None
     created = float(sess.get("created") or 0)
-    if created and (time.time() - created) > 86400 * 7:
-        _sessions.pop(token, None)
+    if not created or (time.time() - created) > 86400 * 30:
+        _sessions.pop(key, None)
+        try:
+            _save_sessions()
+        except Exception:
+            pass
         return None
     return sess
 
@@ -3604,98 +3617,62 @@ async def public_api_launch_guild(request):
 
 
 # User Auth APIs
-def _device_fingerprint_hash(device_id: str) -> str:
-    # The browser generates a random, first-party device ID; only its hash is stored.
-    return hashlib.sha256(device_id.encode("utf-8")).hexdigest()
+def _session_key(token: str) -> str:
+    return hashlib.sha256(str(token).encode('utf-8')).hexdigest()
 
 
-def _read_device_id(body: dict) -> str:
-    device_id = str(body.get("device_id", "")).strip()
-    if not re.fullmatch(r"[A-Za-z0-9_-]{24,128}", device_id):
-        return ""
-    return device_id
+def _save_sessions() -> None:
+    with _DATA_LOCK:
+        firebase_save_json('sessions', SESSIONS_FILE, _sessions)
 
 
 async def api_register(request):
-    body = await request.json()
-    u = str(body.get("username", "")).strip().lower()
-    p = str(body.get("password", "")).strip()
-    device_id = _read_device_id(body)
+    try:
+        body = await request.json()
+    except Exception:
+        return aiohttp.web.json_response({'ok': False, 'error': 'Invalid request body'}, status=400)
+    u = str(body.get('username', '')).strip().lower()
+    p = str(body.get('password', '')).strip()
     if not u or len(p) < 4:
-        return aiohttp.web.json_response({"ok": False, "error": "Invalid username or password"})
-    if not device_id:
-        return aiohttp.web.json_response({"ok": False, "error": "Device ID missing. Refresh the page and try again."}, status=400)
-    if u in ("admin", "owner", "__admin__", "__owner__"):
-        return aiohttp.web.json_response({"ok": False, "error": "Reserved username"})
-    device_hash = _device_fingerprint_hash(device_id)
+        return aiohttp.web.json_response({'ok': False, 'error': 'Invalid username or password'})
+    if u in ('admin', 'owner', '__admin__', '__owner__'):
+        return aiohttp.web.json_response({'ok': False, 'error': 'Reserved username'})
     with _DATA_LOCK:
         users = load_users()
         if u in users:
-            return aiohttp.web.json_response({"ok": False, "error": "Username already exists"})
-        if any(
-            isinstance(rec, dict) and not rec.get("is_admin") and rec.get("device_hash") == device_hash
-            for rec in users.values()
-        ):
-            return aiohttp.web.json_response({
-                "ok": False,
-                "error": "এই ডিভাইস থেকে ইতিমধ্যে একটি অ্যাকাউন্ট খোলা হয়েছে। একটি ডিভাইসে একটি অ্যাকাউন্টই করা যাবে।"
-            }, status=409)
+            return aiohttp.web.json_response({'ok': False, 'error': 'Username already exists'})
         signup_credits = get_signup_credits()
-        users[u] = {
-            "password": _hash_password(p),
-            "is_admin": False,
-            "credits": signup_credits,
-            "guilds": [],
-            "device_hash": device_hash,
-            "created": time.time(),
-        }
+        users[u] = {'password': _hash_password(p), 'is_admin': False, 'credits': signup_credits, 'guilds': [], 'created': time.time()}
         save_users(users)
-    return aiohttp.web.json_response({"ok": True, "credits": signup_credits})
+    return aiohttp.web.json_response({'ok': True, 'credits': signup_credits})
 
 
 async def api_login(request):
-    body = await request.json()
-    u = str(body.get("username", "")).strip().lower()
-    p = str(body.get("password", "")).strip()
-    device_id = _read_device_id(body)
-    users = load_users()
-    user_rec = users.get(u)
-    if not user_rec or user_rec.get("password") != _hash_password(p):
-        return aiohttp.web.json_response({"ok": False, "error": "Invalid credentials"})
-    if not device_id:
-        return aiohttp.web.json_response({"ok": False, "error": "Device ID missing. Refresh the page and try again."}, status=400)
-    if not user_rec.get("is_admin"):
-        device_hash = _device_fingerprint_hash(device_id)
-        bound_hash = user_rec.get("device_hash")
-        if bound_hash and not hmac.compare_digest(str(bound_hash), device_hash):
-            return aiohttp.web.json_response({
-                "ok": False,
-                "error": "এই অ্যাকাউন্টটি অন্য ডিভাইসের সঙ্গে যুক্ত। মূল ডিভাইস থেকে লগইন করুন।"
-            }, status=403)
-        if not bound_hash:
-            with _DATA_LOCK:
-                latest_users = load_users()
-                latest_rec = latest_users.get(u, {})
-                if latest_rec.get("device_hash") and not hmac.compare_digest(str(latest_rec["device_hash"]), device_hash):
-                    return aiohttp.web.json_response({"ok": False, "error": "Account already bound to another device."}, status=403)
-                latest_rec["device_hash"] = device_hash
-                latest_users[u] = latest_rec
-                save_users(latest_users)
+    try:
+        body = await request.json()
+    except Exception:
+        return aiohttp.web.json_response({'ok': False, 'error': 'Invalid request body'}, status=400)
+    u = str(body.get('username', '')).strip().lower()
+    p = str(body.get('password', '')).strip()
+    user_rec = load_users().get(u)
+    if not user_rec or not hmac.compare_digest(str(user_rec.get('password', '')), _hash_password(p)):
+        return aiohttp.web.json_response({'ok': False, 'error': 'Invalid username or password'}, status=401)
     tok = _make_session_token()
-    _sessions[tok] = {"username": u, "is_admin": user_rec.get("is_admin", False), "created": time.time()}
-    resp = aiohttp.web.json_response({"ok": True, "is_admin": user_rec.get("is_admin", False)})
-    resp.set_cookie("session", tok, max_age=86400 * 7, httponly=True)
+    _sessions[_session_key(tok)] = {'username': u, 'is_admin': user_rec.get('is_admin', False), 'created': time.time()}
+    _save_sessions()
+    resp = aiohttp.web.json_response({'ok': True, 'is_admin': user_rec.get('is_admin', False)})
+    resp.set_cookie('session', tok, max_age=86400 * 30, httponly=True, secure=True, samesite='Lax', path='/')
     return resp
 
 
 async def api_logout(request):
-    tok = request.cookies.get("session")
-    if tok and tok in _sessions:
-        del _sessions[tok]
-    resp = aiohttp.web.json_response({"ok": True})
-    resp.del_cookie("session")
+    tok = request.cookies.get('session')
+    if tok:
+        _sessions.pop(_session_key(tok), None)
+        _save_sessions()
+    resp = aiohttp.web.json_response({'ok': True})
+    resp.del_cookie('session', path='/')
     return resp
-
 
 async def api_me(request):
     s = _current_user(request)
