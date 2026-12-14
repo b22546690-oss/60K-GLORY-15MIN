@@ -94,6 +94,19 @@ input::placeholder{color:#789487!important}
 .nav.bayzid-bottom-nav .nav-btn:first-child i{font-size:23px!important}
 @media(max-width:380px){.nav.bayzid-bottom-nav{gap:4px!important;padding-left:7px!important;padding-right:7px!important}.nav.bayzid-bottom-nav .nav-btn{font-size:8px!important}.nav.bayzid-bottom-nav .nav-btn i{font-size:15px!important}}
 body{padding-bottom:calc(100px + env(safe-area-inset-bottom))!important}
+
+/* Match dashboard's exact 5-button bottom navigation */
+.nav.bayzid-bottom-nav{position:fixed!important;left:50%!important;transform:translateX(-50%)!important;bottom:0!important;width:min(100%,620px)!important;min-height:76px!important;padding:8px 12px calc(8px + env(safe-area-inset-bottom))!important;display:grid!important;grid-template-columns:1fr 1fr 1.22fr 1fr 1fr!important;gap:7px!important;background:rgba(5,22,15,.97)!important;border:1px solid rgba(93,255,168,.2)!important;border-bottom:0!important;border-radius:20px 20px 0 0!important;box-shadow:0 -12px 38px rgba(0,0,0,.48)!important;z-index:9999!important}
+.nav.bayzid-bottom-nav .nav-btn{min-width:0!important;min-height:52px!important;padding:7px 3px!important;border:1px solid transparent!important;border-radius:14px!important;background:rgba(14,43,29,.72)!important;color:#a9c9b6!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:5px!important;font-size:9px!important;font-weight:800!important;letter-spacing:.2px!important;white-space:nowrap!important;text-decoration:none!important}
+.nav.bayzid-bottom-nav .nav-btn i{font-size:17px!important}
+.nav.bayzid-bottom-nav .nav-btn.active:not(.nav-home){background:rgba(39,229,138,.15)!important;color:#8dffc1!important;border-color:rgba(39,229,138,.3)!important}
+.nav.bayzid-bottom-nav .nav-btn.nav-home{min-height:64px!important;margin-top:-18px!important;border-radius:18px!important;background:linear-gradient(145deg,#8dffc1,#27e58a 58%,#12bd70)!important;color:#052114!important;border:1px solid #a8ffd0!important;box-shadow:0 8px 25px rgba(39,229,138,.32)!important;transform:translateY(-1px) scale(1.04)!important;font-size:10px!important}
+.nav.bayzid-bottom-nav .nav-btn.nav-home i{font-size:23px!important}
+.nav.bayzid-bottom-nav .nav-btn.nav-home.active{box-shadow:0 0 0 3px rgba(39,229,138,.14),0 10px 28px rgba(39,229,138,.38)!important}
+.nav.bayzid-bottom-nav .nav-btn:first-child:not(.nav-home){min-height:52px!important;margin-top:0!important;background:rgba(14,43,29,.72)!important;color:#a9c9b6!important;border:1px solid transparent!important;box-shadow:none!important;transform:none!important;font-size:9px!important}
+.nav.bayzid-bottom-nav .nav-btn:first-child:not(.nav-home) i{font-size:17px!important}
+@media(max-width:380px){.nav.bayzid-bottom-nav{gap:4px!important;padding-left:7px!important;padding-right:7px!important}.nav.bayzid-bottom-nav .nav-btn{font-size:8px!important}.nav.bayzid-bottom-nav .nav-btn i{font-size:15px!important}}
+body{padding-bottom:calc(100px + env(safe-area-inset-bottom))!important}
 </style></head><body><main class="wrap">
 <header class="top"><div class="brand"><img class="logo" src="https://iili.io/oTgpGUu.jpg"><div><b>BAYZID 777</b><small>Personal API Integration Center</small></div></div><a class="btn" href="/dashboard"><i class="fa-solid fa-arrow-left"></i> Dashboard</a></header>
 <section class="hero"><div class="eyebrow">Developer tools · Personal access</div><h1>Your account. Your API.</h1><p>Connect your BAYZID 777 account to your own website, application or Telegram bot. Every API key is private to your account. Requests cannot read or control another user's bots, teams or credits.</p></section>
@@ -135,11 +148,11 @@ console.log(data);</pre><p class="hint">Keep the key on your backend. Do not exp
 <div class="notice section"><b>Credit policy:</b> Guild launches consume credits according to the requested bot count. The API checks your available balance before creating the launch. Read-only requests and account pause/resume do not consume launch credits.</div>
 <div class="footer">BAYZID 777 · Personal API Integration · Secure by account ownership</div></main>
 <nav class="nav bayzid-bottom-nav" aria-label="Main navigation">
-<a class="nav-btn" href="/dashboard"><i class="fa-solid fa-house"></i><span>HOME</span></a>
-<a class="nav-btn" href="/dashboard"><i class="fa-solid fa-wallet"></i><span>Credits</span></a>
-<a class="nav-btn" href="/dashboard"><i class="fa-solid fa-clock-rotate-left"></i><span>Activity</span></a>
-<a class="nav-btn active" href="/api-docs" aria-current="page"><i class="fa-solid fa-code"></i><span>API</span></a>
-<a class="nav-btn" href="/dashboard"><i class="fa-solid fa-user"></i><span>Profile</span></a>
+    <a class="nav-btn" href="/dashboard?tab=coupons"><i class="fa-solid fa-wallet"></i><span>Credits</span></a>
+    <a class="nav-btn" href="/dashboard?tab=history"><i class="fa-solid fa-clock-rotate-left"></i><span>Activity</span></a>
+    <a class="nav-btn nav-home" href="/dashboard"><i class="fa-solid fa-house"></i><span>HOME</span></a>
+    <a class="nav-btn active" href="/api-docs" aria-current="page"><i class="fa-solid fa-code"></i><span>API</span></a>
+    <a class="nav-btn" href="/dashboard?tab=account"><i class="fa-solid fa-user"></i><span>Profile</span></a>
 </nav>
 <script>
 async function loadInfo(){try{const r=await fetch('/api/user/api-key');const d=await r.json();if(!d.ok){location.href='/login';return;}document.getElementById('key-status').textContent=d.enabled?'Active key · '+(d.prefix||'')+' · Created '+(d.created_at||''):'No API key generated yet';document.getElementById('base-url').textContent=d.base_url||location.origin+'/public-api/v1';}catch(e){document.getElementById('key-status').textContent='Could not load key status';}}
