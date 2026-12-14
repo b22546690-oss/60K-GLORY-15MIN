@@ -819,16 +819,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
         <div class="card" style="margin-top:14px">
             <div class="card-head"><div class="card-ic"><i class="fa-solid fa-wallet"></i></div><div class="card-title">Buy Credits · bKash / Nagad</div></div>
-            <div class="field"><label>Payment Method</label>
-                <select id="payment-method" style="width:100%;padding:13px;border-radius:11px;background:#171914;color:#fff;border:1px solid rgba(255,255,255,.16)">
-                    <option value="BKASH">bKash</option><option value="NAGAD">Nagad</option>
-                </select>
+            <div class="field"><label>Select Payment Method</label>
+                <div id="payment-method-cards" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                    <button type="button" id="pay-method-bkash" onclick="selectPaymentMethod('BKASH')" style="min-height:62px;border-radius:13px;border:1px solid rgba(232,55,92,.45);background:linear-gradient(135deg,rgba(232,55,92,.18),rgba(232,55,92,.06));color:#fff;font-weight:800"><span style="font-size:20px;display:block">৳</span>bKash</button>
+                    <button type="button" id="pay-method-nagad" onclick="selectPaymentMethod('NAGAD')" style="min-height:62px;border-radius:13px;border:1px solid rgba(241,116,45,.35);background:rgba(241,116,45,.07);color:#fff;font-weight:800"><span style="font-size:20px;display:block">৳</span>Nagad</button>
+                </div>
+                <select id="payment-method" style="display:none"><option value="BKASH">bKash</option><option value="NAGAD">Nagad</option></select>
             </div>
             <div class="field"><label>Amount (BDT)</label><input id="payment-amount" type="number" min="1" inputmode="numeric" placeholder="Enter amount"></div>
-            <div id="payment-package-hint" class="tx-time" style="margin:0 0 12px;line-height:1.7">Loading available packages…</div>
+            <div id="payment-package-hint" class="tx-time" style="margin:0 0 9px;line-height:1.7">Loading available packages…</div>
+            <div id="payment-package-list" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 14px"></div>
             <button class="launch-btn" id="payment-create-btn" onclick="createPaymentOrder()"><i class="fa-solid fa-arrow-right"></i> Continue to Payment</button>
-            <div id="payment-order-box" style="display:none;margin-top:14px;padding:14px;border:1px solid rgba(52,211,153,.3);border-radius:12px;background:rgba(52,211,153,.06)">
-                <div class="tx-title">Send payment to: <b id="payment-number"></b></div>
+            <div id="payment-order-box" style="display:none;margin-top:14px;padding:14px;border:1px solid rgba(52,211,153,.3);border-radius:14px;background:rgba(52,211,153,.06)">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><div class="tx-title">Send payment to</div><button type="button" onclick="copyPaymentNumber()" style="padding:8px 12px;border-radius:9px;background:#15803d;color:#fff;border:0;font-weight:800"><i class="fa-solid fa-copy"></i> Copy Number</button></div>
+                <div style="font-size:18px;font-weight:900;letter-spacing:1px;margin:8px 0;color:#fff" id="payment-number"></div>
                 <div class="tx-time" style="margin:8px 0">Order: <b id="payment-order-id"></b> · Amount: ৳<b id="payment-order-amount"></b> · Credits: <b id="payment-order-credits"></b></div>
                 <div class="field"><label>Transaction ID (TrxID)</label><input id="payment-trx-id" type="text" autocomplete="off" placeholder="Enter payment TrxID"></div>
                 <button class="launch-btn" id="payment-verify-btn" onclick="verifyPaymentOrder()"><i class="fa-solid fa-shield-check"></i> Verify Payment & Add Credits</button>
@@ -2061,13 +2065,34 @@ async function launchGroup(){
 }
 
 let currentPaymentOrder=null;
+let paymentConfigCache=null;
+function selectPaymentMethod(method){
+    const value=method==="NAGAD"?"NAGAD":"BKASH";
+    document.getElementById("payment-method").value=value;
+    const b=document.getElementById("pay-method-bkash"),n=document.getElementById("pay-method-nagad");
+    if(b)b.style.boxShadow=value==="BKASH"?"0 0 0 2px rgba(232,55,92,.32)":"none";
+    if(n)n.style.boxShadow=value==="NAGAD"?"0 0 0 2px rgba(241,116,45,.32)":"none";
+}
+async function copyPaymentNumber(){
+    const number=(document.getElementById("payment-number").innerText||"").trim();if(!number)return;
+    try{await navigator.clipboard.writeText(number);toast("Payment number copied","success");}
+    catch(e){const el=document.createElement("textarea");el.value=number;document.body.appendChild(el);el.select();document.execCommand("copy");el.remove();toast("Payment number copied","success");}
+}
+function renderUserPaymentPackages(packages){
+    const box=document.getElementById("payment-package-list");if(!box)return;
+    if(!packages||!packages.length){box.innerHTML="";return;}
+    box.innerHTML=packages.map(p=>'<button type="button" onclick="choosePaymentPackage('+Number(p.amount)+')" style="text-align:left;padding:11px;border-radius:12px;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.24);color:#fff"><b style="display:block;font-size:15px">৳'+Number(p.amount)+'</b><span style="font-size:11px;color:#6ee7b7">'+Number(p.credits)+' Credits</span></button>').join("");
+}
+function choosePaymentPackage(amount){document.getElementById("payment-amount").value=amount;}
 async function loadPaymentConfig(){
     const hint=document.getElementById("payment-package-hint");
     try{
         const r=await fetch("/api/user/payment/config"); const d=await r.json();
         if(!d.ok||!d.enabled){hint.innerText="Online payment is not available yet. Please contact admin.";document.getElementById("payment-create-btn").disabled=true;return;}
-        const items=(d.packages||[]).map(p=>"৳"+p.amount+" = "+p.credits+" credits");
-        hint.innerText="Per credit: ৳"+d.credit_price+(items.length?" · Packages: "+items.join(" | "):"");
+        paymentConfigCache=d;
+        hint.innerText="Per credit: ৳"+d.credit_price+" · Select a package or enter an amount manually.";
+        renderUserPaymentPackages(d.packages||[]);
+        selectPaymentMethod("BKASH");
         document.getElementById("payment-create-btn").disabled=false;
     }catch(e){hint.innerText="Could not load payment settings.";}
 }
