@@ -2229,5 +2229,9 @@ loadMe().then(()=>{
     }, 650);
 });
 </script>
+
+<script>
+(function(){const tab=new URLSearchParams(location.search).get('tab');if(!tab)return;const allowed=['coupons','history','account','home'];if(!allowed.includes(tab))return;const btn=document.querySelector('.nav-btn[data-tab="'+tab+'"]');if(typeof switchTab==='function')switchTab(tab,btn);})();
+</script>
 </body>
 </html>
