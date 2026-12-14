@@ -189,6 +189,29 @@ img[src*="logo.png"], img[src*="guild-emblem"]{
 <script>
 let mode = "login";
 
+function getStableDeviceId(){
+    const key = "bayzid777_device_id";
+    try{
+        let id = localStorage.getItem(key);
+        if(!id){
+            const bytes = new Uint8Array(24);
+            if(window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
+            else for(let i=0;i<bytes.length;i++) bytes[i]=Math.floor(Math.random()*256);
+            id = Array.from(bytes, b => b.toString(16).padStart(2,"0")).join("");
+            localStorage.setItem(key,id);
+        }
+        return id;
+    }catch(e){
+        // Session fallback keeps the form usable if persistent storage is blocked.
+        let id = sessionStorage.getItem(key);
+        if(!id){
+            id = "session_" + Array.from({length:32},()=>Math.floor(Math.random()*16).toString(16)).join("");
+            sessionStorage.setItem(key,id);
+        }
+        return id;
+    }
+}
+
 function switchTab(m, btn){
     mode = m;
     document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
@@ -217,16 +240,17 @@ async function submitForm(e){
     }
 
     try{
+        const deviceId = getStableDeviceId();
         const r = await fetch("/api/auth/" + mode, {
             method:"POST", headers:{"Content-Type":"application/json"},
-            body: JSON.stringify({username, password})
+            body: JSON.stringify({username, password, device_id: deviceId})
         });
         const d = await r.json();
         if(d.ok){
             if(mode === "register"){
                 const r2 = await fetch("/api/auth/login", {
                     method:"POST", headers:{"Content-Type":"application/json"},
-                    body: JSON.stringify({username, password})
+                    body: JSON.stringify({username, password, device_id: deviceId})
                 });
                 const d2 = await r2.json();
                 if(d2.ok){ location.href = "/dashboard"; return; }
