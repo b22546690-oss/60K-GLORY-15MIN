@@ -3453,7 +3453,30 @@ async def public_api_account_control(request):
                 br_engine.cache_invalidate(key)
             except Exception:
                 pass
-        return aiohttp.web.json_response({"ok": True, "uid": uid, "message": "Account worker stopped and removed from live panel"})
+        # Remove this account only from team files owned by this API user.
+        if os.path.isdir(TEAMS_DIR):
+            for filename in os.listdir(TEAMS_DIR):
+                if not (filename.startswith("group_") and filename.endswith(".json")):
+                    continue
+                filepath = os.path.join(TEAMS_DIR, filename)
+                try:
+                    with open(filepath, "r", encoding="utf-8") as fh:
+                        team = json.load(fh)
+                    if not _user_team_filter(team, user, load_users()):
+                        continue
+                    before = list(team.get("accounts") or [])
+                    after = [a for a in before if str(a.get("uid") or "") not in (uid, auth_uid)
+                             and str(a.get("account_id") or "") not in (uid, resolved)]
+                    if len(after) != len(before):
+                        team["accounts"] = after
+                        if after:
+                            with open(filepath, "w", encoding="utf-8") as fh:
+                                json.dump(team, fh, ensure_ascii=False, indent=2)
+                        else:
+                            os.remove(filepath)
+                except Exception:
+                    continue
+        return aiohttp.web.json_response({"ok": True, "uid": uid, "message": "Account removed from your live panel and saved team data"})
     # Restart only this user's account, reusing its saved credentials and team settings.
     auth_uid = bot_state.game_to_auth_id.get(resolved) or uid
     for key in {uid, resolved, auth_uid}:
