@@ -293,6 +293,31 @@ button.adm-chip-btn.danger{background:#fee2e2!important;color:#b91c1c!important;
 /* Keep payment form values stable while editing on mobile */
 #payments input{font-size:16px;min-height:46px;touch-action:manipulation}#pay-brand-key{font-family:Inter,sans-serif;letter-spacing:.2px}
 #pay-package-list .row{background:rgba(16,185,129,.07);border-color:rgba(16,185,129,.22)}
+
+/* === GLOBAL ADMIN SPACING & RESPONSIVE LAYOUT REPAIR === */
+#admin-content .shell{display:flex;flex-direction:column;gap:16px}
+#admin-content .shell>*{min-width:0}
+#admin-content .card,#admin-content .panel,#admin-content .section-card,#admin-content .adm-card{min-width:0}
+#admin-content .card>*+*,#admin-content .panel>*+*,#admin-content .section-card>*+*,#admin-content .adm-card>*+*{margin-top:12px}
+#admin-content .card .row+.row,#admin-content .panel .row+.row{margin-top:10px}
+#admin-content .grid,#admin-content [class*="grid"]{column-gap:14px;row-gap:14px}
+#payments{display:flex;flex-direction:column;gap:14px}
+#payments>*{min-width:0;margin-top:0!important}
+#payments .field{display:flex;flex-direction:column;gap:8px;margin:0!important}
+#payments .row{margin:0!important;padding:13px!important;gap:12px!important}
+#payments input,#payments textarea,#payments select{width:100%;max-width:100%;min-width:0}
+#pay-package-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px!important}
+#pay-package-list .row{min-width:0}
+.admin-nav{gap:8px!important}
+@media(max-width:640px){
+ #admin-content .shell{gap:13px!important}
+ #admin-content .card,#admin-content .panel,#admin-content .section-card,#admin-content .adm-card{padding:15px!important}
+ #admin-content [class*="grid"]{grid-template-columns:minmax(0,1fr)!important;gap:11px!important}
+ #payments{gap:12px!important}
+ #pay-package-list{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:360px){#pay-package-list{grid-template-columns:1fr!important}}
+
 </style>
 </head>
 <body>
